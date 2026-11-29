@@ -5,6 +5,21 @@
 // userData.glow — светящиеся материалы (день/вечер), userData.noBake — без запечённого света (стекло, лампы).
 import * as THREE from 'three';
 
+// Стекло: лёгкий зеленовато-серый оттенок, отражения окружения и эффект Френеля —
+// при взгляде прямо стекло прозрачное, под углом почти зеркальное (так его и видно в жизни).
+function glassMat() {
+  const m = new THREE.MeshPhysicalMaterial({ color: '#86a29f', roughness: .03, metalness: 0, transparent: true, opacity: .26, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 2.4, specularIntensity: 1 });
+  Object.assign(m.userData, { noBake: true, glass: true });
+  m.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
+      float glassFres = pow( 1.0 - saturate( abs( dot( geometryNormal, geometryViewDir ) ) ), 3.0 );
+      diffuseColor.a = mix( diffuseColor.a, 0.92, glassFres );
+      #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'bemol-glass';
+  return m;
+}
+
 export function makeMaterials(T) {
   const lin = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
   const std = (o, ud) => { const m = new THREE.MeshStandardMaterial(o); if (ud) Object.assign(m.userData, ud); return m; };
@@ -51,7 +66,7 @@ export function makeMaterials(T) {
     ceramic: std({ color: '#f5f4f0', roughness: .12 }),
     darkWood: photo('sapele_veneer', '#4e3328', { roughness: .5 }),
     amberGlass: phys({ color: '#C47A2C', roughness: .1, transparent: true, opacity: .75, emissive: '#5a2a00', emissiveIntensity: .2 }),
-    glass: phys({ color: '#c7dade', roughness: .05, transparent: true, opacity: .14, depthWrite: false, side: THREE.DoubleSide }, { noBake: true, glass: true }),
+    glass: glassMat(),
     ribGlass: std({ map: T.ribbed, transparent: true, opacity: .82, roughness: .4 }, { albedoLin: lin('#dde3dd') }),
     frame: std({ color: '#2a2420', roughness: .5, metalness: .3 }),
     verde: proc(T.verde, '#ffffff', [.9, .9], '#2b4336', { roughness: .15 }),

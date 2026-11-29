@@ -198,6 +198,12 @@ async function main() {
     updateHint(); saveHash(); invalidate();
   }
   $('mOrbit').onclick = () => setMode('orbit'); $('mWalk').onclick = () => setMode('walk');
+  { // направление обзора пальцем по вертикали — запоминается на этом устройстве
+    const tSwipe = $('tSwipe'); $('secLook').hidden = !isTouch;
+    let v = true; try { const sv = localStorage.getItem('bemol.swipeDownUp'); if (sv !== null) v = sv === '1'; } catch (e) {}
+    tSwipe.checked = v; controls.swipeDownUp = v;
+    tSwipe.onchange = () => { controls.swipeDownUp = tSwipe.checked; try { localStorage.setItem('bemol.swipeDownUp', tSwipe.checked ? '1' : '0'); } catch (e) {} };
+  }
   // телефон в прогулке: панель прячется (освобождает место под джойстик), сверху — «Облёт · Меню · день/вечер»
   function walkUI() {
     const on = st.mode === 'walk' && isTouch; document.body.classList.toggle('walk-touch', on); $('walkBar').hidden = !on;
@@ -210,7 +216,7 @@ async function main() {
   function updateHint() {
     const dims = ' Размеры по планировке 006-П-АР: 15,16 × 6,66 м, терраса 3,08 м. Текстуры и модели — Poly Haven (CC0).';
     const h = st.mode === 'walk'
-      ? (isTouch ? '<b>Левый палец</b> — джойстик (наклонить сильнее — бег) · <b>правый</b> — смотреть · <b>тап</b> по полу — пройти туда, по двери — открыть · двери открываются сами, когда подходишь.'
+      ? (isTouch ? '<b>Левый палец</b> — джойстик (наклонить сильнее — бег) · <b>правый</b> — смотреть: влево — налево, вниз — вверх (можно поменять ниже) · <b>тап</b> по полу — пройти туда, по двери — открыть · двери открываются сами, когда подходишь.'
                  : '<b>Клик</b> — захватить мышь · <b>мышь</b> — смотреть · <b>WASD</b> — идти · <b>Shift</b> — бег · <b>пробел</b> — прыжок · <b>C</b> — присесть · <b>E</b> — дверь · <b>Esc</b> — отпустить мышь.')
       : (isTouch ? '<b>1 палец</b> — вращать · <b>2 пальца</b> — приблизить и сдвинуть · <b>двойной тап</b> — приблизиться к точке · <b>тап</b> по предмету — описание.'
                  : '<b>Мышь</b> — вращать · <b>колесо</b> — приблизить · <b>правая кнопка</b> — сдвинуть · <b>двойной клик</b> — к точке · <b>клик</b> по предмету — описание, по двери — открыть · <b>1–7</b> — виды, <b>N</b> — вечер, <b>T</b> — экскурсия, <b>P</b> — прогулка.');
