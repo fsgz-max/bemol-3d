@@ -1,13 +1,13 @@
 {
- "size": 2048,
- "density": 41.53844255208969,
+ "size": 3072,
+ "density": 70.4312441945076,
  "batches": [
   {
-   "name": "building/vc_r0.9_m0",
-   "vertices": 116
+   "name": "building/plinth",
+   "vertices": 32
   },
   {
-   "name": "building/vc_r0.9_m0",
+   "name": "building/plinth",
    "vertices": 4
   },
   {
@@ -19,76 +19,96 @@
    "vertices": 4
   },
   {
-   "name": "building/vc_r1_m0",
-   "vertices": 50
-  },
-  {
-   "name": "building/terr",
+   "name": "building/carpet",
    "vertices": 4
   },
   {
-   "name": "building/terrTile",
-   "vertices": 8
+   "name": "building/terr",
+   "vertices": 16
   },
   {
-   "name": "building/vc_r0.8_m0",
+   "name": "building/darkTile",
    "vertices": 8
   },
   {
    "name": "building/larchOut",
-   "vertices": 64
+   "vertices": 112
   },
   {
-   "name": "building/sapPanel",
-   "vertices": 8
-  },
-  {
-   "name": "building/vc_r0.6_m0",
-   "vertices": 3714
-  },
-  {
-   "name": "building/larchOutV",
-   "vertices": 48
-  },
-  {
-   "name": "building/vc_r0.85_m0",
-   "vertices": 3724
+   "name": "building/sage",
+   "vertices": 12
   },
   {
    "name": "building/sapPanelV",
-   "vertices": 148
+   "vertices": 2841
+  },
+  {
+   "name": "building/white",
+   "vertices": 336
+  },
+  {
+   "name": "building/graphite",
+   "vertices": 4
   },
   {
    "name": "building/ribGlass",
    "vertices": 24
   },
   {
-   "name": "building/sap",
-   "vertices": 1947
+   "name": "building/vc_r0.8_m0",
+   "vertices": 11565
   },
   {
-   "name": "building/vc_r0.3_m1",
-   "vertices": 978
+   "name": "building/MeshStandardMaterial",
+   "vertices": 4
+  },
+  {
+   "name": "building/MeshStandardMaterial",
+   "vertices": 4
   },
   {
    "name": "building/vc_r0.5_m0.3",
-   "vertices": 768
+   "vertices": 952
   },
   {
-   "name": "building/vc_r0.25_m0",
-   "vertices": 492
-  },
-  {
-   "name": "building/vc_r0.3_m0.9",
-   "vertices": 1148
+   "name": "building/milk",
+   "vertices": 660
   },
   {
    "name": "building/vc_r0.5_m0",
-   "vertices": 1413
+   "vertices": 2260
+  },
+  {
+   "name": "building/quartz",
+   "vertices": 532
+  },
+  {
+   "name": "building/vc_r0.28_m1",
+   "vertices": 2153
+  },
+  {
+   "name": "building/vc_r0.32_m0.9",
+   "vertices": 1056
+  },
+  {
+   "name": "building/vc_r0.08_m1",
+   "vertices": 2096
+  },
+  {
+   "name": "building/vc_r0.12_m0",
+   "vertices": 3581
+  },
+  {
+   "name": "building/amberGlass",
+   "vertices": 454
   },
   {
    "name": "building/vc_r0.7_m0",
-   "vertices": 11019
+   "vertices": 9092
+  },
+  {
+   "name": "building/vc_r0.6_m0",
+   "vertices": 72
   },
   {
    "name": "building/MeshStandardMaterial",
@@ -100,51 +120,79 @@
   },
   {
    "name": "building/olive",
-   "vertices": 36
+   "vertices": 288
   },
   {
-   "name": "building/oliveV",
-   "vertices": 183
+   "name": "building/croissant",
+   "vertices": 7182
+  },
+  {
+   "name": "building/carrot_cake",
+   "vertices": 3179
   },
   {
    "name": "building/rattan",
-   "vertices": 3268
+   "vertices": 3185
   },
   {
-   "name": "building/vc_r0.6_m0",
-   "vertices": 1925
+   "name": "building/darkWood",
+   "vertices": 3237
   },
   {
-   "name": "building/vc_r0.8_m0",
-   "vertices": 11357
+   "name": "building/potted_plant_04",
+   "vertices": 33540
+  },
+  {
+   "name": "building/ceramic_vase_01",
+   "vertices": 7112
   },
   {
    "name": "building/cognac",
-   "vertices": 31016
+   "vertices": 66388
+  },
+  {
+   "name": "building/linen",
+   "vertices": 4524
+  },
+  {
+   "name": "building/linenOlive",
+   "vertices": 1800
   },
   {
    "name": "building/rugLounge",
    "vertices": 42
   },
   {
-   "name": "building/amberGlass",
-   "vertices": 230
-  },
-  {
    "name": "building/vc_r0.4_m0.6",
-   "vertices": 3239
+   "vertices": 3754
   },
   {
    "name": "building/verde",
-   "vertices": 488
+   "vertices": 736
+  },
+  {
+   "name": "building/darkWood",
+   "vertices": 4980
   },
   {
    "name": "building/MeshStandardMaterial",
    "vertices": 8
   },
   {
-   "name": "building/vc_r1_m0",
-   "vertices": 720
+   "name": "building/Bar Chair",
+   "vertices": 30030
+  },
+  {
+   "name": "building/potted_plant_02_pot",
+   "vertices": 21340
+  },
+  {
+   "name": "building/potted_plant_02_leaves",
+   "vertices": 41045
+  },
+  {
+   "name": "building/record",
+   "vertices": 392
   },
   {
    "name": "building/MeshStandardMaterial",
@@ -152,19 +200,27 @@
   },
   {
    "name": "building/terr",
-   "vertices": 44
+   "vertices": 1888
   },
   {
-   "name": "building/terrTile",
-   "vertices": 1664
-  },
-  {
-   "name": "building/vc_r0.3_m0.9",
-   "vertices": 68
-  },
-  {
-   "name": "building/vc_r0.3_m1",
+   "name": "building/vc_r0.28_m1",
    "vertices": 636
+  },
+  {
+   "name": "building/vc_r0.9_m0",
+   "vertices": 495
+  },
+  {
+   "name": "building/vc_r1_m0",
+   "vertices": 4
+  },
+  {
+   "name": "building/potted_plant_01_pot",
+   "vertices": 33408
+  },
+  {
+   "name": "building/potted_plant_01_leaves",
+   "vertices": 62156
   },
   {
    "name": "building/rugQuiet",
@@ -172,23 +228,39 @@
   },
   {
    "name": "building/caramel",
-   "vertices": 16384
+   "vertices": 18902
+  },
+  {
+   "name": "building/rugCab",
+   "vertices": 42
   },
   {
    "name": "building/MeshStandardMaterial",
    "vertices": 4
   },
   {
-   "name": "building/vc_r0.7_m0",
-   "vertices": 196
+   "name": "building/wall_clock",
+   "vertices": 3488
+  },
+  {
+   "name": "building/vc_r0.5_m0.5",
+   "vertices": 26068
   },
   {
    "name": "building/vc_r0.4_m0.3",
    "vertices": 20
   },
   {
-   "name": "building/vc_r0.5_m0.5",
-   "vertices": 3812
+   "name": "building/pot",
+   "vertices": 100
+  },
+  {
+   "name": "building/vc_r1_m0",
+   "vertices": 120
+  },
+  {
+   "name": "building/wicker_basket_01",
+   "vertices": 6336
   },
   {
    "name": "building/velvetOlive",
@@ -203,7 +275,7 @@
    "vertices": 104
   },
   {
-   "name": "roof/vc_r0.9_m0",
+   "name": "roof/roofTop",
    "vertices": 300
   },
   {
@@ -223,32 +295,40 @@
    "vertices": 4
   },
   {
+   "name": "roof/vc_r0.5_m0",
+   "vertices": 992
+  },
+  {
+   "name": "roof/white",
+   "vertices": 96
+  },
+  {
    "name": "curtainOpen/velvetOlive",
-   "vertices": 48
+   "vertices": 1188
   },
   {
    "name": "curtainClosed/velvetOlive",
-   "vertices": 4
+   "vertices": 122
+  },
+  {
+   "name": "quietCafe/darkWood",
+   "vertices": 1248
   },
   {
    "name": "quietCafe/cognac",
-   "vertices": 5400
-  },
-  {
-   "name": "quietCafe/vc_r0.6_m0",
-   "vertices": 420
+   "vertices": 4752
   },
   {
    "name": "quietCafe/caramel",
-   "vertices": 370
+   "vertices": 568
+  },
+  {
+   "name": "quietTrain/darkWood",
+   "vertices": 4152
   },
   {
    "name": "quietTrain/caramel",
-   "vertices": 18000
-  },
-  {
-   "name": "quietTrain/vc_r0.6_m0",
-   "vertices": 1424
+   "vertices": 15840
   },
   {
    "name": "quietTrain/screen",
@@ -259,8 +339,60 @@
    "vertices": 24
   },
   {
+   "name": "quietTrain/white",
+   "vertices": 24
+  },
+  {
    "name": "quietTrain/vc_r0.4_m0.6",
    "vertices": 54
+  },
+  {
+   "name": "door_cabinet/sapPanelV",
+   "vertices": 20
+  },
+  {
+   "name": "door_cabinet/vc_r0.28_m1",
+   "vertices": 152
+  },
+  {
+   "name": "door_kitchen/white",
+   "vertices": 16
+  },
+  {
+   "name": "door_kitchen/sapPanelV",
+   "vertices": 4
+  },
+  {
+   "name": "door_kitchen/vc_r0.28_m1",
+   "vertices": 152
+  },
+  {
+   "name": "door_wc/white",
+   "vertices": 16
+  },
+  {
+   "name": "door_wc/sapPanelV",
+   "vertices": 4
+  },
+  {
+   "name": "door_wc/vc_r0.28_m1",
+   "vertices": 152
+  },
+  {
+   "name": "door_staff/white",
+   "vertices": 20
+  },
+  {
+   "name": "door_staff/vc_r0.28_m1",
+   "vertices": 152
+  },
+  {
+   "name": "door_entrance/vc_r0.5_m0.3",
+   "vertices": 20
+  },
+  {
+   "name": "door_entrance/vc_r0.28_m1",
+   "vertices": 48
   }
  ]
 }

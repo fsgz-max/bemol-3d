@@ -91,6 +91,25 @@ p.psy{color:var(--sage)!important}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #toast b{font:600 13px var(--f-display);text-transform:uppercase;letter-spacing:.06em;color:var(--amber)}
 
+/* ---------- от первого лица: прицел, подсказка, джойстик ---------- */
+#cross{position:fixed;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;pointer-events:none;z-index:3;display:none}
+#cross::before,#cross::after{content:"";position:absolute;background:rgba(255,248,236,.85);box-shadow:0 0 2px rgba(0,0,0,.6)}
+#cross::before{left:8px;top:2px;width:2px;height:14px}#cross::after{left:2px;top:8px;width:14px;height:2px}
+body.locked #cross{display:block}
+body.locked #panel,body.locked #tools,body.locked #minimap{opacity:.35;pointer-events:none}
+#lockHint{position:fixed;left:50%;bottom:calc(24px + var(--sb));transform:translateX(-50%);background:var(--panel);border:1px solid var(--amber);border-radius:22px;padding:9px 16px;font:500 13px var(--f-body);z-index:4;pointer-events:none;white-space:nowrap}
+#lockHint b{color:var(--amber);font-weight:600}
+.joy{position:fixed;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid rgba(255,248,236,.35);background:rgba(23,19,15,.25);pointer-events:none;z-index:4}
+.joy i{position:absolute;left:50%;top:50%;width:50px;height:50px;border-radius:50%;background:rgba(217,161,91,.75);border:2px solid rgba(255,248,236,.6);transform:translate(-50%,-50%)}
+
+#walkBar{position:fixed;left:50%;top:calc(10px + var(--st));transform:translateX(-50%);display:flex;gap:6px;z-index:5}
+#walkBar button{height:40px;padding:0 14px;border-radius:20px;background:var(--panel);border:1px solid var(--line);font:500 13px var(--f-body);cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#walkBar button[aria-expanded="true"]{border-color:var(--amber);background:var(--mahogany)}
+body.walk-touch #panel{display:none}
+body.walk-touch.menu #panel{display:flex}
+body.walk-touch #minimap{top:calc(58px + var(--st))}
+@media (max-width:950px) and (max-height:500px) and (orientation:landscape){body.walk-touch #minimap{top:auto}}
+
 /* ---------- загрузка ---------- */
 #loading{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--ink);z-index:10;text-align:center;padding:0 24px;transition:opacity .4s}
 #loading.done{opacity:0;pointer-events:none}

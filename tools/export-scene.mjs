@@ -10,17 +10,20 @@ import { assemble } from '../src/assemble.js';
 import { optimize } from '../src/optimize.js';
 import { buildAtlas } from '../src/atlas.js';
 import { OX, OZ } from '../src/builders.js';
+import { loadModelsNode } from './glb-node.mjs';
+import modelMeta from '../assets/models/meta.json' with { type: 'json' };
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const WORK = path.join(ROOT, 'bake/work'), OUT = path.join(ROOT, 'bake/out');
 fs.mkdirSync(WORK, { recursive: true }); fs.mkdirSync(OUT, { recursive: true });
-const ATLAS = Number(process.env.ATLAS || 2048);
+const ATLAS = Number(process.env.ATLAS || 3072);
 
 const t0 = Date.now();
-const S = assemble();
+const S = assemble({ images: {}, models: loadModelsNode(ROOT, modelMeta) });
 const batches = optimize(S.roots, S.isBaked, { charts: true });
 const baked = batches.filter(b => b.baked);
-const atlas = buildAtlas(baked, { size: ATLAS });
+baked.forEach(b => { const m = b.mesh.material; const model = !!m.userData.albedoLin && !!m.map && !m.userData.worldUV && b.mesh.geometry.attributes.uvc; b.lm = (m.userData.lm ?? 1) * (b.root.name === 'quietTrain' || b.root.name === 'roof' && m.name !== 'ceiling' ? .7 : 1) * (m.userData.modelPart ? .75 : 1); });
+const atlas = buildAtlas(baked, { size: ATLAS, pad: ATLAS > 2048 ? 3 : 2 });
 console.log(`пакетов: ${batches.length} (запекаемых ${baked.length}), карт: ${atlas.charts}, плотность ${atlas.density.toFixed(1)} тексел/м, заполнение ${(atlas.fill * 100).toFixed(0)}%`);
 
 // uv1 → bin (Uint16, нормированные)
@@ -59,9 +62,14 @@ batches.forEach((b) => {
     attrs.TEXCOORD_0 = addAccessor(f, 'VEC2', 5126, n);
   }
   if (g.attributes.color) attrs.COLOR_0 = addAccessor(new Float32Array(g.attributes.color.array), 'VEC3', 5126, n);
+  if (ud.alpha) { // листья с альфа-маской: материал-UV для текстуры прозрачности в Blender
+    const uv = g.attributes.uv.array, f = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) { f[i * 2] = uv[i * 2]; f[i * 2 + 1] = 1 - uv[i * 2 + 1]; }
+    attrs[b.baked ? 'TEXCOORD_1' : 'TEXCOORD_0'] = addAccessor(f, 'VEC2', 5126, n);
+  }
   const I = g.index.array; const idx = I instanceof Uint32Array ? new Uint32Array(I) : new Uint16Array(I);
   const indices = addAccessor(idx, 'SCALAR', I instanceof Uint32Array ? 5125 : 5123, I.length);
-  const base = g.attributes.color ? [1, 1, 1] : ud.albedo ? lin(ud.albedo) : [mat.color.r, mat.color.g, mat.color.b];
+  const base = g.attributes.color ? [1, 1, 1] : ud.albedoLin ? ud.albedoLin : ud.albedo ? lin(ud.albedo) : [mat.color.r, mat.color.g, mat.color.b];
   materials.push({ name: mat.name || 'mat', pbrMetallicRoughness: { baseColorFactor: [...base, 1], metallicFactor: mat.metalness ?? 0, roughnessFactor: mat.roughness ?? 1 }, doubleSided: mat.side === THREE.DoubleSide });
   meshes.push({ name: b.name, primitives: [{ attributes: attrs, indices, material: materials.length - 1 }] });
   const variant = variantOf(b.root);
@@ -70,6 +78,7 @@ batches.forEach((b) => {
     occlude: !(ud.glass || ud.noOcclude || variant === 'quietTrain' || variant === 'curtainClosed'),
     glass: !!ud.glass,
   };
+  if (ud.alpha) { extras.alphaGlb = ud.alpha.glb; extras.alphaMat = ud.alpha.mat; extras.alphaUV = b.baked ? 1 : 0; }
   if (ud.glow) { extras.emissive = [mat.emissive.r, mat.emissive.g, mat.emissive.b]; extras.glowDay = ud.glow.day; extras.glowEve = ud.glow.eve; }
   nodes.push({ name: b.name, mesh: meshes.length - 1, extras });
 });

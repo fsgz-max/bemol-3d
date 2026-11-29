@@ -9,12 +9,13 @@ import { createMinimap } from './minimap.js';
 import { zones, views, objects } from './data.js';
 import { W, OX, OZ } from './builders.js';
 import { setMaxAnisotropy } from './textures.js';
+import { loadAssets, assetUrl, retry } from './assets.js';
 
 const $ = (id) => document.getElementById(id);
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
-const isMobile = isTouch && Math.min(screen.width, screen.height) < 820;
+const isMobile = isTouch && (Math.min(screen.width, screen.height) < 820 || /Mobi|Android|iPhone|iPod/i.test(navigator.userAgent));
 const compactMQ = matchMedia('(max-width:720px), (max-width:950px) and (max-height:500px) and (orientation:landscape)');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -36,11 +37,12 @@ async function loadBake(batches) {
     const baked = batches.filter(b => b.baked), meta = BK.meta.batches;
     if (baked.length !== meta.length) throw new Error(`пакетов ${baked.length} ≠ ${meta.length}`);
     baked.forEach((b, i) => { const n = b.mesh.geometry.attributes.position.count; if (b.name !== meta[i].name || n !== meta[i].vertices) throw new Error(`пакет ${i}: ${b.name}/${n} ≠ ${meta[i].name}/${meta[i].vertices}`); });
-    const bin = atob(BK.uv1), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    const u16 = new Uint16Array(bytes.buffer); let o = 0;
+    const buf = await retry(async () => { const r = await fetch(assetUrl(BK.files.uv1)); if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); });
+    const u16 = new Uint16Array(buf); let o = 0;
     baked.forEach(b => { const n = b.mesh.geometry.attributes.position.count * 2; b.mesh.geometry.setAttribute('uv1', new THREE.BufferAttribute(u16.subarray(o, o + n), 2, true)); o += n; });
-    const tex = (src) => new Promise((res, rej) => { const img = new Image(); img.onload = () => { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.channel = 1; t.needsUpdate = true; res(t); }; img.onerror = () => rej(new Error('карта света не декодировалась')); img.src = src; });
-    const [dayTex, eveTex] = await Promise.all([tex(BK.day), tex(BK.eve)]);
+    const tex = (src) => new Promise((res, rej) => { const img = new Image(); img.onload = () => { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.channel = 1; t.needsUpdate = true; res(t); }; img.onerror = () => rej(new Error('карта света не загрузилась')); img.src = src; });
+    const f = BK.files, small = isMobile && f.dayM && f.eveM;
+    const [dayTex, eveTex] = await Promise.all([retry(() => tex(assetUrl(small ? f.dayM : f.day))), retry(() => tex(assetUrl(small ? f.eveM : f.eve)))]);
     return { ok: true, dayTex, eveTex, dayScale: BK.scales.day, eveScale: BK.scales.eve };
   } catch (e) { console.warn('Запечённый свет не подошёл, включаю обычный:', e); return null; }
 }
@@ -69,13 +71,16 @@ async function main() {
   setMaxAnisotropy(Math.min(isMobile ? 4 : 8, renderer.capabilities.getMaxAnisotropy()));
   await nextFrame();
 
-  progress(22, 'модель павильона');
-  const S = assemble();
+  progress(14, 'текстуры и модели');
+  const assets = await loadAssets({ mobile: isMobile, onProgress: (k, what) => progress(14 + k * 40, 'текстуры и модели · ' + Math.round(k * 100) + '%') });
+  progress(56, 'модель павильона');
   await nextFrame();
-  progress(40, 'оптимизация');
+  const S = assemble(assets);
+  await nextFrame();
+  progress(66, 'оптимизация');
   const batches = optimize(S.roots, S.isBaked);
   await nextFrame();
-  progress(55, 'запечённый свет');
+  progress(74, 'запечённый свет');
   const bake = await loadBake(batches);
 
   const parkScene = new THREE.Scene(), buildingScene = new THREE.Scene();
@@ -88,7 +93,26 @@ async function main() {
 
   let needs = true, shadowsDirty = true;
   const invalidate = () => { needs = true; };
-  const controls = createControls({ camera, dom: renderer.domElement, colliders: S.colliders, invalidate, onInteract: () => { stopTour(); hideCardSoon(); } });
+  const controls = createControls({ camera, dom: renderer.domElement, colliders: S.colliders, invalidate, isTouch,
+    onInteract: () => { stopTour(); hideCardSoon(); },
+    onTap: (x, y) => { const d = doorAt(x, y); if (d) { toggleDoor(d); return true; } return false; },
+    onLock: (locked) => { document.body.classList.toggle('locked', locked); $('lockHint').hidden = locked || st.mode !== 'walk' || isTouch; invalidate(); } });
+
+  /* ---------- двери: открываются, когда подходишь (прогулка), по E или тапу ---------- */
+  const doors = S.model.doors;
+  function toggleDoor(d) { d.manual = true; d.target = d.target > .5 ? 0 : 1; invalidate(); }
+  function nearestDoor(maxD = 2.2) { const cx = camera.position.x + OX, cz = camera.position.z + OZ; let best = null, bd = maxD; for (const d of doors) { const dd = Math.hypot(d.center.x - cx, d.center.z - cz); if (dd < bd) { bd = dd; best = d; } } return best; }
+  function doorAt(cx, cy) { const h = hitAt(cx, cy); if (!h || h.distance > 25) return null; let o = h.object; while (o && !doors.find(d => d.group === o)) o = o.parent; return o ? doors.find(d => d.group === o) : null; }
+  function updateDoors(dt) {
+    let moving = false; const cx = camera.position.x + OX, cz = camera.position.z + OZ;
+    for (const d of doors) {
+      const dist = Math.hypot(d.center.x - cx, d.center.z - cz);
+      if (st.mode === 'walk' && !d.manual) d.target = dist < 1.45 ? 1 : dist > 2.4 ? 0 : d.target;
+      if (d.manual && dist > 3.5 && st.mode === 'walk') { d.manual = false; }
+      if (Math.abs(d.open - d.target) > .001) { d.open += (d.target - d.open) * Math.min(1, dt * 5); if (Math.abs(d.open - d.target) < .002) d.open = d.target; const e = d.open * d.open * (3 - 2 * d.open); d.group.rotation.y = d.swing * e * 1.62; moving = true; }
+    }
+    return moving;
+  }
 
   /* ---------- состояние ---------- */
   const st = { view: 'overview', roof: false, train: false, mode: 'orbit', zone: null };
@@ -111,7 +135,8 @@ async function main() {
   function setTime(t) { lighting.setTime(t); tRange.value = Math.round(t * 100); $('tDay').setAttribute('aria-pressed', t < .5); $('tEve').setAttribute('aria-pressed', t >= .5); invalidate(); }
   function animateTime(to) { if (reduceMotion) { setTime(to); saveHash(); return; } timeTween = { from: lighting.time, to, t: 0 }; invalidate(); }
   tRange.oninput = () => { timeTween = null; setTime(tRange.value / 100); };
-  tRange.onchange = saveHash;
+  let recapT = 0; function recapture() { clearTimeout(recapT); recapT = setTimeout(() => { try { lighting.captureReflections(); invalidate(); } catch (e) {} }, 250); }
+  tRange.onchange = () => { saveHash(); recapture(); };
   $('tDay').onclick = () => animateTime(0); $('tEve').onclick = () => animateTime(1);
 
   /* ---------- виды ---------- */
@@ -143,13 +168,17 @@ async function main() {
       setRoof(v.roof);
       controls.interior = false; controls.autoRotateAllowed = v.id === 'overview';
       const tt = W(...v.tgt), tp = v.id === 'overview' ? fitOffset(W(...v.cam), tt) : W(...v.cam);
-      if (instant || reduceMotion) { camera.position.copy(tp); controls.orbit.target.copy(tt); controls.interior = !!v.interior; }
+      if (instant || reduceMotion) { camTween = null; camera.position.copy(tp); controls.orbit.target.copy(tt); controls.interior = !!v.interior; }
       else camTween = { t: 0, p0: camera.position.clone(), t0: controls.orbit.target.clone(), p1: tp, t1: tt, interior: !!v.interior, dur: 1.4 };
     }
     invalidate(); saveHash();
   }
 
   /* ---------- режимы ---------- */
+  function updateFov() {
+    const fov = st.mode === 'walk' ? Math.max(55, Math.min(78, 2 * Math.atan(Math.tan(41 * Math.PI / 180) / camera.aspect) * 180 / Math.PI)) : 45;
+    if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  }
   function setMode(m, { silent } = {}) {
     if (m === st.mode) return; st.mode = m;
     $('mOrbit').setAttribute('aria-pressed', m === 'orbit'); $('mWalk').setAttribute('aria-pressed', m === 'walk');
@@ -160,20 +189,31 @@ async function main() {
       const v = views.find(x => x.id === st.view) || views[0], p = v.walk || [v.cam[0], v.cam[2]];
       const nearView = st.view === 'overview' || camera.position.distanceTo(W(...v.cam)) < 1.5;
       if (nearView) controls.setMode('walk', { pos: W(p[0], 0, p[1]), target: W(...(v.walkLook || v.tgt)) }); else controls.setMode('walk');
-      if (!silent) toast(isTouch ? '<b>Прогулка</b> тяните — осмотреться, тап по полу — идти' : '<b>Прогулка</b> мышь — осмотреться, клик по полу или WASD — идти');
+      if (!silent) toast(isTouch ? '<b>Прогулка</b> левый палец — идти, правый — смотреть' : '<b>Прогулка</b> кликните по сцене, чтобы управлять мышью · WASD — идти', 3200);
     } else {
       controls.setMode('orbit'); controls.interior = st.roof && st.view !== 'overview' && st.view !== 'facade' && st.view !== 'terrace';
     }
+    updateFov(); $('lockHint').hidden = m !== 'walk' || isTouch || controls.locked; document.body.classList.toggle('walk', m === 'walk'); walkUI();
+    if (m === 'walk' && isTouch && innerHeight > innerWidth && !silent) setTimeout(() => toast('Удобнее держать телефон <b>горизонтально</b>', 2600), 2800);
     updateHint(); saveHash(); invalidate();
   }
   $('mOrbit').onclick = () => setMode('orbit'); $('mWalk').onclick = () => setMode('walk');
+  // телефон в прогулке: панель прячется (освобождает место под джойстик), сверху — «Облёт · Меню · день/вечер»
+  function walkUI() {
+    const on = st.mode === 'walk' && isTouch; document.body.classList.toggle('walk-touch', on); $('walkBar').hidden = !on;
+    if (!on) { document.body.classList.remove('menu'); $('wbMenu').setAttribute('aria-expanded', 'false'); }
+    $('wbTime').textContent = lighting.time < .5 ? '☾' : '☀';
+  }
+  $('wbExit').onclick = () => setMode('orbit');
+  $('wbMenu').onclick = () => { const on = document.body.classList.toggle('menu'); $('wbMenu').setAttribute('aria-expanded', on); if (on && compactMQ.matches) setSheet(true); };
+  $('wbTime').onclick = () => { animateTime(lighting.time < .5 ? 1 : 0); setTimeout(walkUI, 1300); };
   function updateHint() {
-    const dims = ' Размеры по планировке 006-П-АР: 15,16 × 6,66 м, терраса 3,08 м.';
+    const dims = ' Размеры по планировке 006-П-АР: 15,16 × 6,66 м, терраса 3,08 м. Текстуры и модели — Poly Haven (CC0).';
     const h = st.mode === 'walk'
-      ? (isTouch ? '<b>Тяните</b> — осмотреться · <b>тап по полу</b> — пройти туда · <b>щипок</b> — шаг вперёд/назад · <b>план</b> — быстрый переход.'
-                 : '<b>Тяните мышью</b> — осмотреться · <b>клик по полу</b> — пройти · <b>WASD/стрелки</b> — идти (Shift — быстрее) · <b>колесо</b> — шаг.')
+      ? (isTouch ? '<b>Левый палец</b> — джойстик (наклонить сильнее — бег) · <b>правый</b> — смотреть · <b>тап</b> по полу — пройти туда, по двери — открыть · двери открываются сами, когда подходишь.'
+                 : '<b>Клик</b> — захватить мышь · <b>мышь</b> — смотреть · <b>WASD</b> — идти · <b>Shift</b> — бег · <b>пробел</b> — прыжок · <b>C</b> — присесть · <b>E</b> — дверь · <b>Esc</b> — отпустить мышь.')
       : (isTouch ? '<b>1 палец</b> — вращать · <b>2 пальца</b> — приблизить и сдвинуть · <b>двойной тап</b> — приблизиться к точке · <b>тап</b> по предмету — описание.'
-                 : '<b>Мышь</b> — вращать · <b>колесо</b> — приблизить · <b>правая кнопка</b> — сдвинуть · <b>двойной клик</b> — к точке · <b>клик</b> по предмету — описание · <b>1–7</b> — виды, <b>N</b> — вечер, <b>T</b> — экскурсия.');
+                 : '<b>Мышь</b> — вращать · <b>колесо</b> — приблизить · <b>правая кнопка</b> — сдвинуть · <b>двойной клик</b> — к точке · <b>клик</b> по предмету — описание, по двери — открыть · <b>1–7</b> — виды, <b>N</b> — вечер, <b>T</b> — экскурсия, <b>P</b> — прогулка.');
     $('hint').innerHTML = h + dims;
   }
 
@@ -198,6 +238,7 @@ async function main() {
   function hitAt(cx, cy) { rayAt(cx, cy); return raycaster.intersectObjects(visibleMeshes(), false)[0] || null; }
   function pickAt(cx, cy) {
     const r = renderer.domElement.getBoundingClientRect(); const hit = hitAt(cx, cy);
+    { const d = doorAt(cx, cy); if (d) { toggleDoor(d); return; } }
     // ближайший предмет к точке касания (на экране), не закрытый стеной
     const cands = [];
     for (const [name, , x, y, z, text] of objects) {
@@ -308,10 +349,11 @@ async function main() {
   addEventListener('keydown', (e) => {
     if (e.target.closest?.('input[type=text],textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
     if (/^Digit[1-7]$/.test(e.code)) { stopTour(); flyTo(views[+e.code.slice(5) - 1]); }
-    else if (e.code === 'Escape') { if (!card.hidden) hideCard(); else if (tour) stopTour(); else flyTo(views[0]); }
+    else if (e.code === 'Escape') { if (!card.hidden) hideCard(); else if (tour) stopTour(); else if (st.mode === 'orbit') flyTo(views[0]); }
     else if (e.code === 'KeyN') animateTime(lighting.time < .5 ? 1 : 0);
     else if (e.code === 'KeyT' && st.mode === 'orbit') tour ? stopTour() : startTour();
     else if (e.code === 'KeyR' && st.mode === 'orbit') $('bReset').click();
+    else if (e.code === 'KeyE') { const d = nearestDoor(); if (d) toggleDoor(d); }
     else if (e.code === 'KeyO') setMode('orbit');
     else if (e.code === 'KeyP') setMode('walk');
   });
@@ -319,16 +361,18 @@ async function main() {
   /* ---------- размер окна ---------- */
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
-    camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); labels.setSize(w, h); invalidate();
+    camera.aspect = w / h; camera.updateProjectionMatrix(); updateFov(); renderer.setSize(w, h); labels.setSize(w, h); invalidate();
   }
   addEventListener('resize', resize); visualViewport?.addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 300));
 
   /* ---------- старт ---------- */
   progress(70, 'шейдеры');
   setTraining(false); setTime(0); updateHint();
-  applyHash(); applying = false;
+  applyHash(); applying = false; walkUI(); updateFov(); document.body.classList.toggle('walk', st.mode === 'walk'); $('lockHint').hidden = st.mode !== 'walk' || isTouch;
   if (compactMQ.matches) setSheet(false);
   try { if (renderer.compileAsync) { await renderer.compileAsync(parkScene, camera); await renderer.compileAsync(buildingScene, camera); } } catch (e) { /* не страшно */ }
+  progress(88, 'отражения');
+  try { lighting.captureReflections(); } catch (e) { console.warn('отражения', e); }
   progress(92, 'первый кадр');
 
   /* ---------- цикл: рисуем только когда что-то движется ---------- */
@@ -353,8 +397,9 @@ async function main() {
       camera.position.lerpVectors(w.p0, w.p1, k); controls.orbit.target.lerpVectors(w.t0, w.t1, k);
       if (w.t >= 1) { camTween = null; controls.interior = w.interior; } active = true;
     }
-    if (timeTween) { const w = timeTween; w.t = Math.min(1, w.t + dt / 1.2); setTime(w.from + (w.to - w.from) * (w.t * w.t * (3 - 2 * w.t))); if (w.t >= 1) { timeTween = null; saveHash(); } active = true; }
+    if (timeTween) { const w = timeTween; w.t = Math.min(1, w.t + dt / 1.2); setTime(w.from + (w.to - w.from) * (w.t * w.t * (3 - 2 * w.t))); if (w.t >= 1) { timeTween = null; saveHash(); recapture(); } active = true; }
     if (controls.update(dt)) active = true;
+    if (updateDoors(dt)) active = true;
     if (tour) { tour.t += dt; $('tourProg').style.width = Math.min(100, tour.t / STEP * 100) + '%'; if (tour.t >= STEP) tourGo(tour.i + 1); }
     if (!active && !needs) return;
     needs = false;
@@ -372,7 +417,7 @@ async function main() {
   progress(100, 'готово');
   booted = true; sessionStorage.removeItem('bemolLost');
   const ld = $('loading'); ld.classList.add('done'); setTimeout(() => { ld.hidden = true; }, 450);
-  window.__bemol = { renderer, camera, controls, lighting, parkScene, buildingScene, batches, bake: !!bake, flyTo, setMode, setTime, views, W, S, render: () => { needs = true; } };
+  window.__bemol = { renderer, camera, controls, lighting, parkScene, buildingScene, batches, bake: !!bake, flyTo, setMode, setTime, views, W, S, doors, toggleDoor, render: () => { needs = true; } };
 }
 
 main().catch(e => showError('Ошибка при запуске: ' + (e?.message || e) + '. Обновите страницу.'));

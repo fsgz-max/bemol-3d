@@ -1,0 +1,230 @@
+{
+ "potted_plant_01": {
+  "tris": 14052,
+  "size": [
+   0.5853689312934875,
+   1.3501460552215576,
+   0.6304892301559448
+  ],
+  "materials": [
+   {
+    "name": "potted_plant_01_pot",
+    "alpha": "OPAQUE",
+    "albedo": [
+     0.3410033583641052,
+     0.1622839868068695,
+     0.07713230699300766
+    ],
+    "roughness": 0.5714049339294434
+   },
+   {
+    "name": "potted_plant_01_leaves",
+    "alpha": "MASK",
+    "albedo": [
+     0.08158142119646072,
+     0.10654864460229874,
+     0.02937701717019081
+    ],
+    "roughness": 0.5535699129104614
+   }
+  ],
+  "source": "https://polyhaven.com/a/potted_plant_01",
+  "license": "CC0"
+ },
+ "potted_plant_02": {
+  "tris": 9553,
+  "size": [
+   0.7009519338607788,
+   0.8413828015327454,
+   0.6575291156768799
+  ],
+  "materials": [
+   {
+    "name": "potted_plant_02_pot",
+    "alpha": "OPAQUE",
+    "albedo": [
+     0.38925641775131226,
+     0.1485135406255722,
+     0.06658663600683212
+    ],
+    "roughness": 0.5434306859970093
+   },
+   {
+    "name": "potted_plant_02_leaves",
+    "alpha": "MASK",
+    "albedo": [
+     0.09860484302043915,
+     0.15455009043216705,
+     0.049463313072919846
+    ],
+    "roughness": 0.3944329023361206
+   }
+  ],
+  "source": "https://polyhaven.com/a/potted_plant_02",
+  "license": "CC0"
+ },
+ "potted_plant_04": {
+  "tris": 4463,
+  "size": [
+   0.1680029332637787,
+   0.26731541752815247,
+   0.18461304903030396
+  ],
+  "materials": [
+   {
+    "name": "potted_plant_04",
+    "alpha": "OPAQUE",
+    "albedo": [
+     0.2908124029636383,
+     0.2698112726211548,
+     0.21805977821350098
+    ],
+    "roughness": 0.5067429542541504
+   }
+  ],
+  "source": "https://polyhaven.com/a/potted_plant_04",
+  "license": "CC0"
+ },
+ "croissant": {
+  "tris": 1194,
+  "size": [
+   0.20005083084106445,
+   0.06201741844415665,
+   0.07526048272848129
+  ],
+  "materials": [
+   {
+    "name": "croissant",
+    "alpha": "OPAQUE",
+    "albedo": [
+     0.4125415086746216,
+     0.16763071715831757,
+     0.04170095920562744
+    ],
+    "roughness": 0.7019324898719788
+   }
+  ],
+  "source": "https://polyhaven.com/a/croissant",
+  "license": "CC0"
+ },
+ "carrot_cake": {
+  "tris": 2068,
+  "size": [
+   0.22530636191368103,
+   0.09754936397075653,
+   0.225137859582901
+  ],
+  "materials": [
+   {
+    "name": "carrot_cake",
+    "alpha": "OPAQUE",
+    "albedo": [
+     0.2407500296831131,
+     0.14578032493591309,
+     0.0799122005701065
+    ],
+    "roughness": 0.5379844903945923
+   }
+  ],
+  "source": "https://polyhaven.com/a/carrot_cake",
+  "license": "CC0"
+ },
+ "wall_clock": {
+  "tris": 3130,
+  "size": [
+   0.3204909861087799,
+   0.3204909861087799,
+   0.03540470451116562
+  ],
+  "materials": [
+   {
+    "name": "wall_clock",
+    "alpha": "OPAQUE",
+    "albedo": [
+     0.3277660608291626,
+     0.36046871542930603,
+     0.39515167474746704
+    ],
+    "roughness": 0.3705836236476898
+   },
+   {
+    "name": "wall_clock_glass",
+    "alpha": "MASK",
+    "albedo": [
+     0.5,
+     0.5,
+     0.5
+    ],
+    "roughness": 0.05188104137778282
+   }
+  ],
+  "source": "https://polyhaven.com/a/wall_clock",
+  "license": "CC0"
+ },
+ "wicker_basket_01": {
+  "tris": 3340,
+  "size": [
+   0.3836953043937683,
+   0.11856777220964432,
+   0.29337644577026367
+  ],
+  "materials": [
+   {
+    "name": "wicker_basket_01",
+    "alpha": "OPAQUE",
+    "albedo": [
+     0.08100874722003937,
+     0.047514740377664566,
+     0.02189439721405506
+    ],
+    "roughness": 0.5557850003242493
+   }
+  ],
+  "source": "https://polyhaven.com/a/wicker_basket_01",
+  "license": "CC0"
+ },
+ "bar_chair_round_01": {
+  "tris": 2874,
+  "size": [
+   0.4895526170730591,
+   0.7515934109687805,
+   0.491091787815094
+  ],
+  "materials": [
+   {
+    "name": "Bar Chair",
+    "alpha": "OPAQUE",
+    "albedo": [
+     0.08784573525190353,
+     0.04581537842750549,
+     0.023865338414907455
+    ],
+    "roughness": 0.6727113723754883
+   }
+  ],
+  "source": "https://polyhaven.com/a/bar_chair_round_01",
+  "license": "CC0"
+ },
+ "ceramic_vase_01": {
+  "tris": 3088,
+  "size": [
+   0.20391586422920227,
+   0.4004991948604584,
+   0.20459814369678497
+  ],
+  "materials": [
+   {
+    "name": "ceramic_vase_01",
+    "alpha": "OPAQUE",
+    "albedo": [
+     0.6661971807479858,
+     0.6433316469192505,
+     0.6128913164138794
+    ],
+    "roughness": 0.1476004719734192
+   }
+  ],
+  "source": "https://polyhaven.com/a/ceramic_vase_01",
+  "license": "CC0"
+ }
+}

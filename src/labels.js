@@ -13,7 +13,7 @@ export function createLabels({ container, B, scaleGroup, zones, objects }) {
   }
   for (const z of zones) {
     const [x1, x2, z1, z2] = z.rect;
-    if (z.id !== 'terrace') {
+    if (z.id !== 'terrace' && !z.noView) {
       const m = new THREE.MeshBasicMaterial({ color: z.color, transparent: true, opacity: .5, depthWrite: false });
       const p = plane(x2 - x1 - .06, z2 - z1 - .06, m, (x1 + x2) / 2, .03, (z1 + z2) / 2, 0, -Math.PI / 2, scaleGroup); p.receiveShadow = false;
       const o = lbl(`${z.db}<small>${z.mood}</small>`, 'db', (x1 + x2) / 2, 2.9, (z1 + z2) / 2, scaleGroup, 3, { zone: z });

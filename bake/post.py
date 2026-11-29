@@ -55,6 +55,10 @@ def process(mode, strength=1.0):
     img.filepath_raw = path; img.file_format = 'WEBP'
     try: img.save(filepath=path, quality=88)
     except TypeError: img.save()
+    if S > 2048:  # облегчённая версия для телефонов
+        img.scale(2048, 2048); pm = os.path.join(OUT, 'lightmap-%s-m.webp' % mode); img.filepath_raw = pm
+        try: img.save(filepath=pm, quality=86)
+        except TypeError: img.save()
     mp = os.path.join(OUT, 'lightmaps.json'); meta = json.load(open(mp)) if os.path.exists(mp) else {}
     meta['size'] = S; meta.setdefault(mode, {}); meta[mode]['scale'] = scale * math.pi
     json.dump(meta, open(mp, 'w'), indent=1)

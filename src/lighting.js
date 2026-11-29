@@ -61,17 +61,40 @@ export function createLighting({ renderer, buildingScene, parkScene, model, batc
     bldHemi = new THREE.HemisphereLight(DAY.hemiSky, '#5b5040', DAY.hemi); buildingScene.add(bldHemi);
     bldSun = mkSun(buildingScene, quality.mobile ? 1024 : 2048, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 80 });
     // по одной лампе на зону вместо 21
-    const pick = ['bar', 'quiet', 'lounge', 'cabinet', 'entry', 'garland'];
+    const pick = ['bar', 'quiet', 'lounge', 'cabinet', 'entry', 'garland', 'kitchen', 'wc'];
     pick.forEach(tag => {
       const ls = model.lights.filter(l => l.tag === tag); if (!ls.length) return;
       const pos = ls.reduce((a, l) => a.add(l.pos), new THREE.Vector3()).multiplyScalar(1 / ls.length);
       const eve = ls.reduce((a, l) => a + l.eve, 0) * .55, dist = Math.max(...ls.map(l => l.dist)) + 2;
-      const p = new THREE.PointLight(ls[0].color, 0, dist, 2); p.position.copy(pos); buildingScene.add(p); bldLamps.push({ p, eve });
+      const p = new THREE.PointLight(ls[0].color, 0, dist, 2); p.position.copy(pos); buildingScene.add(p); bldLamps.push({ p, eve, day: ls.reduce((a, l) => a + l.day, 0) * .55 });
     });
   }
 
   // тени статичны — считаем один раз и по запросу
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+
+  // ---- настоящие отражения: панорама зала (окружение для металла и стекла) и отдельные — для зеркал ----
+  const pmremGen = new THREE.PMREMGenerator(renderer);
+  const cubeRT = new THREE.WebGLCubeRenderTarget(quality.mobile ? 96 : 160);
+  const cubeCam = new THREE.CubeCamera(.05, 60, cubeRT);
+  let envRT = null; const mirrorRT = {};
+  function capture(pos, hide = []) {
+    hide.forEach(o => o.visible = false);
+    const bg = buildingScene.background; buildingScene.background = parkScene.background;
+    cubeCam.position.copy(pos); cubeCam.update(renderer, buildingScene);
+    buildingScene.background = bg; hide.forEach(o => o.visible = true);
+    return pmremGen.fromCubemap(cubeRT.texture);
+  }
+  function captureReflections() {
+    if (!hasBake) return;
+    const mirrors = []; buildingScene.traverse(o => { if (o.isMesh && /^mirror/.test(o.material.name)) mirrors.push(o); });
+    const old = envRT; envRT = capture(W(7.6, 1.5, 4.6), mirrors); buildingScene.environment = envRT.texture; old?.dispose();
+    for (const [name, at] of [['mirror', W(14.6, 1.55, 3.9)], ['mirrorWC', W(13.9, 1.5, 2.2)]]) {
+      const ms = mirrors.filter(o => o.material.name === name); if (!ms.length) continue;
+      const o2 = mirrorRT[name]; mirrorRT[name] = capture(at, mirrors);
+      ms.forEach(o => { o.material.envMap = mirrorRT[name].texture; o.material.envMapIntensity = 1; o.material.needsUpdate = true; }); o2?.dispose();
+    }
+  }
 
   let t = 0;
   function setTime(v) {
@@ -82,14 +105,14 @@ export function createLighting({ renderer, buildingScene, parkScene, model, batc
     for (const h of [parkHemi, bldHemi]) if (h) { h.intensity = k(DAY.hemi, EVE.hemi); lerpC(DAY.hemiSky, EVE.hemiSky, t, h.color); }
     for (const s of [parkSun, bldSun]) if (s) { s.intensity = k(DAY.sun, EVE.sun); lerpC(DAY.sunC, EVE.sunC, t, s.color); }
     parkLamps.forEach(({ p, l }) => p.intensity = k(l.day, l.eve));
-    bldLamps.forEach(({ p, eve }) => p.intensity = k(eve * .08, eve));
+    bldLamps.forEach(({ p, eve, day }) => p.intensity = k(day, eve));
     glowMats.forEach(m => m.emissiveIntensity = k(m.userData.glow.day, m.userData.glow.eve));
     U.lmMix.value = t;
-    bakedMats.forEach(m => m.envMapIntensity = k(.35, .06));
+    bakedMats.forEach(m => { const e = m.metalness > .5 ? 1 : .35; m.envMapIntensity = k(e, e * .25); });
     renderer.toneMappingExposure = k(DAY.exp, EVE.exp);
   }
   setTime(0);
-  return { setTime, get time() { return t; }, hasBake, uniforms: U };
+  return { setTime, get time() { return t; }, hasBake, uniforms: U, captureReflections };
 }
 
 // lights_fragment_maps из three r160, лайтмапа = смесь дневной и вечерней
@@ -98,6 +121,7 @@ const LIGHTS_FRAGMENT_MAPS = /* glsl */`
 	#ifdef USE_LIGHTMAP
 		vec3 lmA = texture2D( lightMap, vLightMapUv ).rgb * lmScale.x;
 		vec3 lmB = texture2D( lightMap2, vLightMapUv ).rgb * lmScale.y;
+		lmB = mix( vec3( dot( lmB, vec3( .2126, .7152, .0722 ) ) ), lmB, .78 ); // вечером чуть спокойнее по цвету
 		irradiance += mix( lmA, lmB, lmMix ) * lightMapIntensity;
 	#endif
 	#if defined( USE_ENVMAP ) && defined( STANDARD ) && defined( ENVMAP_TYPE_CUBE_UV )

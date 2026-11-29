@@ -49,6 +49,20 @@ img = bpy.data.images.new('lightmap', SIZE, SIZE, alpha=False, float_buffer=True
 img.colorspace_settings.name = 'Non-Color'
 
 objs = [o for o in scene.objects if o.type == 'MESH']
+ROOT3D = os.path.dirname(HERE)
+_alpha_cache = {}
+def alpha_image(glb, mat_name):  # текстура листьев из GLB модели (там она с альфой)
+    key = (glb, mat_name)
+    if key in _alpha_cache: return _alpha_cache[key]
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT3D, glb))
+    img = None
+    for m in bpy.data.materials:
+        if m.name.startswith(mat_name) and m.node_tree:
+            for n in m.node_tree.nodes:
+                if n.type == 'TEX_IMAGE' and n.image: img = n.image
+    for o in set(bpy.data.objects) - before: bpy.data.objects.remove(o, do_unlink=True)
+    _alpha_cache[key] = img; return img
 bake_objs, glow_objs = [], []
 for o in objs:
     p = lambda k, d=None: o.get(k, d)
@@ -84,6 +98,14 @@ for o in objs:
         mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs['Factor'].default_value = 1
         mix.inputs['A'].default_value = (*base, 1)
         nt.links.new(ca.outputs['Color'], mix.inputs['B']); nt.links.new(mix.outputs['Result'], bsdf.inputs['Base Color'])
+    if p('alphaGlb'):
+        im = alpha_image(p('alphaGlb'), p('alphaMat'))
+        ui = int(p('alphaUV', 1))
+        if im is not None and len(me.uv_layers) > ui:
+            me.uv_layers[ui].name = 'UVMat'
+            at = nt.nodes.new('ShaderNodeTexImage'); at.image = im
+            au = nt.nodes.new('ShaderNodeUVMap'); au.uv_map = 'UVMat'
+            nt.links.new(au.outputs['UV'], at.inputs['Vector']); nt.links.new(at.outputs['Alpha'], bsdf.inputs['Alpha'])
     if p('emissive') is not None:
         e = list(p('emissive'))
         bsdf.inputs['Emission Color'].default_value = (*e, 1)
@@ -92,7 +114,8 @@ for o in objs:
         glow_objs.append((o, bsdf, float(p('glowDay', .1)), float(p('glowEve', 1.))))
     if bake:
         tn = nt.nodes.new('ShaderNodeTexImage'); tn.image = img
-        uvn = nt.nodes.new('ShaderNodeUVMap'); uvn.uv_map = me.uv_layers[0].name if len(me.uv_layers) else 'UVMap'
+        if len(me.uv_layers): me.uv_layers[0].name = 'UVMap'
+        uvn = nt.nodes.new('ShaderNodeUVMap'); uvn.uv_map = 'UVMap'
         nt.links.new(uvn.outputs['UV'], tn.inputs['Vector'])
         nt.nodes.active = tn; tn.select = True
         bake_objs.append(o)
@@ -155,7 +178,7 @@ for mode, samples in (('day', SAMPLES_DAY), ('eve', SAMPLES_EVE)):
     setup(mode)
     scene.cycles.samples = samples
     log('запекаю', mode, samples, 'сэмплов…')
-    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=3, margin_type='EXTEND', use_clear=True, target='IMAGE_TEXTURES')
+    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=charts['pad'], margin_type='EXTEND', use_clear=True, target='IMAGE_TEXTURES')
     log('готово', mode)
     a = np.array(img.pixels[:], dtype=np.float32).reshape(SIZE, SIZE, 4)[..., :3]
     np.save(os.path.join(WORK, 'raw-%s.npy' % mode), a.astype(np.float16))

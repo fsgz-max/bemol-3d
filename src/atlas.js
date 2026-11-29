@@ -8,9 +8,11 @@ class UF { constructor(n) { this.p = new Int32Array(n); for (let i = 0; i < n; i
   u(a, b) { a = this.f(a); b = this.f(b); if (a !== b) this.p[Math.max(a, b)] = Math.min(a, b); } }
 
 function chartsOfPart(geo, r) {
-  const P = geo.attributes.position.array, N = geo.attributes.normal.array, UV = geo.attributes.uv.array, I = geo.index.array;
+  const P = geo.attributes.position.array, N = geo.attributes.normal.array, UV = (geo.attributes.uvc || geo.attributes.uv).array, I = geo.index.array;
   const uf = new UF(r.vc);
   for (let i = r.i0; i < r.i0 + r.ic; i += 3) { uf.u(I[i] - r.v0, I[i + 1] - r.v0); uf.u(I[i + 1] - r.v0, I[i + 2] - r.v0); }
+  if (r.dups) for (const [d, src] of r.dups) uf.u(d, src);
+  if (r.whole) for (let k = 1; k < r.vc; k++) uf.u(0, k); // вершины, раздвоенные проекцией текстуры, — одна карта
   if (r.nonIndexed) { // сварить совпадающие вершины (позиция + нормаль + uv0)
     const seen = new Map();
     for (let k = 0; k < r.vc; k++) {
@@ -44,11 +46,16 @@ function chartsOfPart(geo, r) {
  * @param batches  [{mesh, partRanges}] — только запекаемые пакеты
  * @returns {{uv1: Float32Array[], rects: number[][], density:number, size:number}}
  */
-export function buildAtlas(batches, { size = 2048, pad = 3, minTex = 2 } = {}) {
+export function buildAtlas(batches, { size = 2048, pad = 2, minTex = 2 } = {}) {
   const all = []; const perBatch = [];
   for (const b of batches) {
     const geo = b.mesh.geometry; const list = [];
-    for (const r of b.partRanges) { const { id, charts } = chartsOfPart(geo, r); charts.forEach(c => { c.idx = all.length; all.push(c); }); list.push({ r, id, charts }); }
+    const k = b.lm ?? 1; // вес плотности: экстерьер и крыша получают меньше места
+    for (const r of b.partRanges) {
+      const { id, charts } = chartsOfPart(geo, r);
+      charts.forEach(c => { c.idx = all.length; c.k = k * (r.lm ?? 1); if (c.area > 0 && c.ny / c.area > .9 && c.ymin > 3.3) c.k *= .15; all.push(c); }); // верхние торцы стен под крышей
+      list.push({ r, id, charts });
+    }
     perBatch.push(list);
   }
   for (const c of all) {
@@ -56,7 +63,7 @@ export function buildAtlas(batches, { size = 2048, pad = 3, minTex = 2 } = {}) {
     c.Lu = c.w ? c.wu / c.w : 0; c.Lv = c.w ? c.wv / c.w : 0;
   }
   const dims = (d) => all.map(c => {
-    let w = Math.max(minTex, Math.ceil(c.du * c.Lu * d)), h = Math.max(minTex, Math.ceil(c.dv * c.Lv * d));
+    let w = Math.max(minTex, Math.ceil(c.du * c.Lu * d * c.k)), h = Math.max(minTex, Math.ceil(c.dv * c.Lv * d * c.k));
     w = Math.min(w, size - 2 * pad); h = Math.min(h, size - 2 * pad);
     const rot = h > w; if (rot) [w, h] = [h, w];
     return { c, w: w + 2 * pad, h: h + 2 * pad, iw: w, ih: h, rot };
@@ -72,7 +79,7 @@ export function buildAtlas(batches, { size = 2048, pad = 3, minTex = 2 } = {}) {
   if (!best) throw new Error('атлас не уложился');
   // uv1 для каждой вершины (GL-соглашение: v=0 внизу, пиксель-строка 0 — низ картинки Blender)
   const uv1 = perBatch.map((list, bi) => {
-    const geo = batches[bi].mesh.geometry, UV = geo.attributes.uv.array, out = new Float32Array(geo.attributes.position.count * 2);
+    const geo = batches[bi].mesh.geometry, UV = (geo.attributes.uvc || geo.attributes.uv).array, out = new Float32Array(geo.attributes.position.count * 2);
     for (const { r, id, charts } of list) for (let k = 0; k < r.vc; k++) {
       const a = r.v0 + k, c = charts[id[k]], R = best[c.idx];
       const s = c.du > 1e-9 ? (UV[a * 2] - c.umin) / c.du : .5, t = c.dv > 1e-9 ? (UV[a * 2 + 1] - c.vmin) / c.dv : .5;
