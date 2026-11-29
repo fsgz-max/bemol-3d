@@ -1,0 +1,6 @@
+node_modules/
+legacy/
+bake/work/
+.claude/
+.DS_Store
+__pycache__/

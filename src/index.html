@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17130F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Бемоль 3D">
+<meta name="description" content="3D-модель кофейни-павильона «Бемоль» в Покровском парке">
+<meta property="og:title" content="Бемоль · павильон в Покровском парке · 3D">
+<meta property="og:description" content="Интерактивная 3D-модель: облёт, прогулка, день и вечер">
+<title>Бемоль 3D</title>
+<style>
+/*FONTS*/
+/*STYLES*/
+</style>
+</head>
+<body>
+<div id="stage" role="img" aria-label="3D-модель павильона «Бемоль»"></div>
+<div id="labels"></div>
+
+<div id="loading" role="status" aria-live="polite">
+  <div class="ld-disc" aria-hidden="true"><span>♭</span></div>
+  <div class="ld-title">Собираю павильон…</div>
+  <div class="ld-bar"><i id="ldBar"></i></div>
+  <div class="ld-step" id="ldStep">загрузка</div>
+  <div class="ld-err" id="ldErr" hidden></div>
+</div>
+
+<aside id="panel" aria-label="Управление">
+  <button class="grab" id="grab" type="button" aria-label="Развернуть панель" aria-expanded="false"><i></i></button>
+  <div class="brand">
+    <div class="disc" aria-hidden="true"><span>♭</span></div>
+    <div><h1>Бемоль</h1><p>павильон в Покровском парке · 3D</p></div>
+  </div>
+  <div class="quick">
+    <div class="views" id="views" role="toolbar" aria-label="Куда смотреть"></div>
+    <div class="qrow">
+      <div class="seg mode" role="group" aria-label="Режим">
+        <button type="button" id="mOrbit" aria-pressed="true" title="Облёт вокруг макета (O)">Облёт</button>
+        <button type="button" id="mWalk" aria-pressed="false" title="Прогулка от лица человека (P)">Прогулка</button>
+      </div>
+      <div class="time" role="group" aria-label="Время суток">
+        <button type="button" id="tDay" aria-label="День" title="День">☀</button>
+        <input type="range" id="tRange" min="0" max="100" value="0" step="1" aria-label="Время суток: день — вечер">
+        <button type="button" id="tEve" aria-label="Вечер" title="Вечер (N)">☾</button>
+      </div>
+    </div>
+  </div>
+  <div class="more" id="more">
+    <div class="sec">
+      <h2>Тихое крыло</h2>
+      <div class="seg"><button type="button" id="cafe" aria-pressed="true">Кафе · 15 мест</button><button type="button" id="train" aria-pressed="false">Тренинг · 10</button></div>
+    </div>
+    <div class="sec">
+      <h2>Слои</h2>
+      <div class="toggles">
+        <label class="tg"><input type="checkbox" id="tRoof"><span></span>Крыша и потолок</label>
+        <label class="tg"><input type="checkbox" id="tScale"><span></span>Шкала тишины (уровень шума)</label>
+        <label class="tg"><input type="checkbox" id="tLabels" checked><span></span>Подписи зон (без крыши)</label>
+        <label class="tg"><input type="checkbox" id="tObj"><span></span>Подписи мебели и деталей</label>
+      </div>
+    </div>
+    <div id="info" aria-live="polite"></div>
+    <div class="hint" id="hint"></div>
+  </div>
+</aside>
+
+<div id="tools">
+  <button type="button" id="bReset" title="Вернуть вид (R)" aria-label="Вернуть вид"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg></button>
+  <button type="button" id="bTour" title="Экскурсия по зонам (T)" aria-label="Экскурсия"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></svg></button>
+  <button type="button" id="bShare" title="Поделиться этим видом" aria-label="Поделиться видом"><svg viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4 4 4M6 11H5v9h14v-9h-1"/></svg></button>
+</div>
+<div id="minimap" aria-label="План павильона: нажмите, чтобы перейти"></div>
+<div id="tourbar" hidden>
+  <button type="button" id="tourPrev" aria-label="Предыдущая зона">‹</button>
+  <div class="tb-mid"><b id="tourTitle"></b><i><s id="tourProg"></s></i></div>
+  <button type="button" id="tourNext" aria-label="Следующая зона">›</button>
+  <button type="button" id="tourStop" aria-label="Остановить экскурсию">■</button>
+</div>
+<div id="card" hidden role="dialog" aria-live="polite"><button type="button" class="x" id="cardX" aria-label="Закрыть">×</button><div id="cardBody"></div></div>
+<div id="toast" aria-live="polite"></div>
+<!--BAKE-->
+<!--APP-->
+</body>
+</html>
