@@ -8,15 +8,25 @@ import * as THREE from 'three';
 // Стекло: лёгкий зеленовато-серый оттенок, отражения окружения и эффект Френеля —
 // при взгляде прямо стекло прозрачное, под углом почти зеркальное (так его и видно в жизни).
 function glassMat() {
-  const m = new THREE.MeshPhysicalMaterial({ color: '#86a29f', roughness: .03, metalness: 0, transparent: true, opacity: .26, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 2.4, specularIntensity: 1 });
+  const m = new THREE.MeshPhysicalMaterial({ color: '#9aaeab', roughness: .03, metalness: 0, transparent: true, opacity: .2, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 2.4, specularIntensity: 1 });
   Object.assign(m.userData, { noBake: true, glass: true });
   m.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
       float glassFres = pow( 1.0 - saturate( abs( dot( geometryNormal, geometryViewDir ) ) ), 3.0 );
-      diffuseColor.a = mix( diffuseColor.a, 0.92, glassFres );
+      diffuseColor.a = mix( diffuseColor.a, 0.66, glassFres );
       #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'bemol-glass';
+  return m;
+}
+
+// листва из карточек с альфа-текстурой: без затемнения обратной стороны, в запекании не отбрасывает тень
+function foliage(map, tint, ud = {}, albedo = '#4a6236') {
+  const m = new THREE.MeshStandardMaterial({ map, color: tint, alphaTest: .42, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .85 });
+  const c = new THREE.Color(albedo), t = new THREE.Color(tint);
+  Object.assign(m.userData, { noOcclude: true, albedoLin: [c.r * t.r, c.g * t.g, c.b * t.b], ...ud });
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replaceAll('normal *= faceDirection;', '')); };
+  m.customProgramCacheKey = () => 'bemol-foliage';
   return m;
 }
 
@@ -49,7 +59,7 @@ export function makeMaterials(T) {
     roofTop: photo('beige_wall_001', '#615c56', { roughness: .95 }, { lm: .3 }),
     fascia: photo('japanese_cedar_planks', '#f0d8bc', { roughness: .7 }, { lm: .5 }),
     olive: photo('long_white_tiles', '#5f7051', { roughness: .18 }, { uvRot: 1 }),
-    quartz: photo('marble_01', '#f6f1e8', { roughness: .22 }),
+    quartz: proc(T.quartz, '#ffffff', [.9, .9], '#e6dfd3', { roughness: .22 }),
     cognac: photo('velour_velvet', '#93582f', { roughness: .85, sheen: 1, sheenColor: new THREE.Color('#d69a68'), sheenRoughness: .45 }, {}, phys),
     caramel: photo('velour_velvet', '#b47a47', { roughness: .85, sheen: 1, sheenColor: new THREE.Color('#ebb985'), sheenRoughness: .45 }, {}, phys),
     velvetOlive: photo('velour_velvet', '#58684a', { roughness: .85, sheen: 1, sheenColor: new THREE.Color('#9fb184'), side: THREE.DoubleSide }, {}, phys),
@@ -86,9 +96,8 @@ export function makeMaterials(T) {
     amber: std({ color: '#C47A2C', roughness: .6 }),
     cream: std({ color: '#EDE4D3', roughness: .7 }),
     trunk: std({ color: '#4a3a2c', roughness: 1 }),
-    tree1: std({ color: '#3b5a30', roughness: .9 }),
-    tree2: std({ color: '#6b7a32', roughness: .9 }),
-    tree3: std({ color: '#a3622a', roughness: .9 }),
+    tree1: foliage(T.leaves, '#8fb066'), tree2: foliage(T.leaves, '#b9bc63'), tree3: foliage(T.leaves, '#e0974a'),
+    lavenderCard: foliage(T.lavender, '#ffffff', { lm: .5 }, '#6c6876'), mintCard: foliage(T.mint, '#ffffff', { lm: .5 }, '#3f5a30'),
     letters: std({ map: T.letters, transparent: true, metalness: .8, roughness: .3 }, { noBake: true, noOcclude: true }),
     screen: std({ color: '#f2efe8', emissive: '#ffffff', emissiveIntensity: .05 }),
     record: std({ map: T.record, roughness: .35 }, { albedoLin: lin('#1c1715') }),

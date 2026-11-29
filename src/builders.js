@@ -56,10 +56,65 @@ export function pleatedShade(rTop, rBot, h, m, x, y, z, p = ctx.B, n = 28) {
   g.computeVertexNormals();
   return mesh(g, m, x, y, z, p);
 }
-/** Модель из библиотеки ассетов (CC0), центр дна в (x, y, z) */
-export function place(id, x, y, z, ry = 0, s = 1, p = ctx.B) {
+/** Модель из библиотеки ассетов (CC0), центр дна в (x, y, z). mats — замена материалов модели по имени на материалы проекта */
+export function place(id, x, y, z, ry = 0, s = 1, p = ctx.B, mats = null) {
   const a = ctx.assets?.models?.[id]; if (!a) return null;
   const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(s); p.add(g);
-  for (const part of a.parts) { const o = new THREE.Mesh(part.geometry, part.material); o.castShadow = o.receiveShadow = true; g.add(o); }
+  for (const part of a.parts) { const o = new THREE.Mesh(part.geometry, (mats && mats[part.material.name]) || part.material); o.castShadow = o.receiveShadow = true; g.add(o); }
   return g;
 }
+
+/** Гнутая трубка: ломаная с плавными загибами радиуса bend (каркасы стульев, поручни) */
+export function bentTube(pts, r, m, p = ctx.B, { bend = .05, radial = 6 } = {}) {
+  const V = pts.map(q => new THREE.Vector3(...q)), path = new THREE.CurvePath();
+  let cur = V[0];
+  for (let i = 1; i < V.length; i++) {
+    if (i === V.length - 1) { path.add(new THREE.LineCurve3(cur.clone(), V[i].clone())); break; }
+    const a = V[i - 1], b = V[i], c = V[i + 1];
+    const k1 = Math.min(bend, a.distanceTo(b) / 2), k2 = Math.min(bend, b.distanceTo(c) / 2);
+    const p1 = b.clone().add(a.clone().sub(b).setLength(k1)), p2 = b.clone().add(c.clone().sub(b).setLength(k2));
+    if (cur.distanceTo(p1) > 1e-5) path.add(new THREE.LineCurve3(cur.clone(), p1));
+    path.add(new THREE.QuadraticBezierCurve3(p1, b.clone(), p2)); cur = p2;
+  }
+  const len = path.getLength(), segs = Math.max(2, Math.ceil(len / .12) + (pts.length - 2) * 3);
+  return mesh(new THREE.TubeGeometry(path, segs, r, radial, false), m, 0, 0, 0, p);
+}
+
+/** Мягкая подушка: скруглённый брусок, у краёв тоньше, в середине «надут». axis — ось толщины; bend — изгиб по ширине (радиус, к −z) */
+export function pillowGeo(sx, sy, sz, { r = .03, puff = .35, seg = 3, axis = 'y', bend = 0 } = {}) {
+  const g = new RoundedBoxGeometry(sx, sy, sz, seg, Math.min(r, sx / 2 - 1e-3, sy / 2 - 1e-3, sz / 2 - 1e-3)), pos = g.attributes.position;
+  const half = { x: sx / 2, y: sy / 2, z: sz / 2 }, [a1, a2] = ['x', 'y', 'z'].filter(k => k !== axis);
+  const get = { x: i => pos.getX(i), y: i => pos.getY(i), z: i => pos.getZ(i) }, set = { x: (i, v) => pos.setX(i, v), y: (i, v) => pos.setY(i, v), z: (i, v) => pos.setZ(i, v) };
+  for (let i = 0; i < pos.count; i++) {
+    const u = get[a1](i) / half[a1], v = get[a2](i) / half[a2], k = (1 - puff) + puff * (1 - u * u) * (1 - v * v);
+    set[axis](i, get[axis](i) * k);
+    if (bend) pos.setZ(i, pos.getZ(i) - pos.getX(i) * pos.getX(i) / (2 * bend));
+  }
+  return smoothNormals(g, 70);
+}
+export function pillow(w, h, d, m, x, y, z, p = ctx.B, o = {}) { return mesh(pillowGeo(w, h, d, o), m, x, y, z, p); }
+
+/** Плоская фигура плана (точки [x, z]) → объём от y0 до y1 со скруглёнными кромками (сиденья, основания) */
+export function slab(pts, y0, y1, m, p = ctx.B, { bevel = 0, segs = 3, holes = [] } = {}) {
+  const s = new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b)));
+  holes.forEach(hp => s.holes.push(new THREE.Path(hp.map(([a, b]) => new THREE.Vector2(a, b)))));
+  const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(1e-3, y1 - y0 - 2 * bevel), bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: segs, curveSegments: 4 });
+  g.rotateX(Math.PI / 2); g.translate(0, y1 - bevel, 0);
+  if (bevel > 0) smoothNormals(g, 50);
+  return mesh(g, m, 0, 0, 0, p);
+}
+/** Сгладить нормали по совпадающим вершинам (углы меньше maxDeg — плавные, остальные — острые кромки) */
+export function smoothNormals(g, maxDeg = 60) {
+  g.computeVertexNormals();
+  const pos = g.attributes.position, nor = g.attributes.normal, n = pos.count, lim = Math.cos(maxDeg * Math.PI / 180), groups = new Map();
+  for (let i = 0; i < n; i++) { const k = `${Math.round(pos.getX(i) * 1e4)},${Math.round(pos.getY(i) * 1e4)},${Math.round(pos.getZ(i) * 1e4)}`; let a = groups.get(k); if (!a) groups.set(k, a = []); a.push(i); }
+  const out = new Float32Array(n * 3), a = new THREE.Vector3(), b = new THREE.Vector3(), acc = new THREE.Vector3();
+  for (const idx of groups.values()) for (const i of idx) {
+    a.fromBufferAttribute(nor, i); acc.set(0, 0, 0);
+    for (const j of idx) { b.fromBufferAttribute(nor, j); if (a.dot(b) >= lim) acc.add(b); }
+    acc.normalize(); out[i * 3] = acc.x; out[i * 3 + 1] = acc.y; out[i * 3 + 2] = acc.z;
+  }
+  nor.array.set(out); nor.needsUpdate = true; return g;
+}
+/** Точки дуги в плане: центр (cx, cz), радиус r, углы a0 → a1 */
+export const arcPts = (cx, cz, r, a0, a1, n = 24) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + Math.cos(a) * r, cz + Math.sin(a) * r]; });

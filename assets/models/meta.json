@@ -226,5 +226,187 @@
   ],
   "source": "https://polyhaven.com/a/ceramic_vase_01",
   "license": "CC0"
+ },
+ "modern_arm_chair_01": {
+  "tris": 4011,
+  "size": [
+   0.8203682899475098,
+   1.0229803323745728,
+   0.9868531227111816
+  ],
+  "materials": [
+   {
+    "name": "modern_arm_chair_01_legs",
+    "alpha": "OPAQUE",
+    "albedo": [
+     0.21012364327907562,
+     0.10379154980182648,
+     0.045697178691625595
+    ],
+    "roughness": 0.6567009687423706
+   },
+   {
+    "name": "modern_arm_chair_01_pillow",
+    "alpha": "OPAQUE",
+    "albedo": [
+     0.006212527863681316,
+     0.0061071887612342834,
+     0.005674509797245264
+    ],
+    "roughness": 0.42047861218452454
+   }
+  ],
+  "source": "https://polyhaven.com/a/modern_arm_chair_01",
+  "license": "CC0"
+ },
+ "mid_century_lounge_chair": {
+  "tris": 3687,
+  "size": [
+   1.0087876319885254,
+   1.1691412925720215,
+   1.190351963043213
+  ],
+  "materials": [
+   {
+    "name": "mid_century_lounge_chair",
+    "alpha": "OPAQUE",
+    "albedo": [
+     0.1691276878118515,
+     0.11080629378557205,
+     0.07975824177265167
+    ],
+    "roughness": 0.42951059341430664
+   }
+  ],
+  "source": "https://polyhaven.com/a/mid_century_lounge_chair",
+  "license": "CC0"
+ },
+ "throw_pillows_01": {
+  "tris": 1133,
+  "size": [
+   0.5724654197692871,
+   0.44991177320480347,
+   0.4264663755893707
+  ],
+  "materials": [
+   {
+    "name": "throw_pillows_01",
+    "alpha": "OPAQUE",
+    "albedo": [
+     0.32227808237075806,
+     0.08224117010831833,
+     0.016284214332699776
+    ],
+    "roughness": 0.814778745174408
+   }
+  ],
+  "source": "https://polyhaven.com/a/throw_pillows_01",
+  "license": "CC0"
+ },
+ "street_lamp_01": {
+  "tris": 3673,
+  "size": [
+   0.7046993970870972,
+   3.870629072189331,
+   0.3838619887828827
+  ],
+  "materials": [
+   {
+    "name": "street_lamp_01",
+    "alpha": "OPAQUE",
+    "albedo": [
+     0.052215054631233215,
+     0.05105476826429367,
+     0.049960482865571976
+    ],
+    "roughness": 0.5290244221687317
+   },
+   {
+    "name": "street_lamp_01_glass",
+    "alpha": "OPAQUE",
+    "albedo": [
+     0.052215054631233215,
+     0.05105476826429367,
+     0.049960482865571976
+    ],
+    "roughness": 0.5290244221687317
+   },
+   {
+    "name": "street_lamp_01_bulb",
+    "alpha": "OPAQUE",
+    "albedo": [
+     0.052215054631233215,
+     0.05105476826429367,
+     0.049960482865571976
+    ],
+    "roughness": 0.5290244221687317
+   }
+  ],
+  "source": "https://polyhaven.com/a/street_lamp_01",
+  "license": "CC0"
+ },
+ "desk_lamp_arm_01": {
+  "tris": 3374,
+  "size": [
+   0.20214706659317017,
+   0.8927286863327026,
+   0.6157345175743103
+  ],
+  "materials": [
+   {
+    "name": "desk_lamp_arm_01",
+    "alpha": "OPAQUE",
+    "albedo": [
+     0.5431599020957947,
+     0.26925361156463623,
+     0.22134476900100708
+    ],
+    "roughness": 0.34187331795692444
+   },
+   {
+    "name": "desk_lamp_arm_01_light",
+    "alpha": "OPAQUE",
+    "albedo": [
+     0.5431599020957947,
+     0.26925361156463623,
+     0.22134476900100708
+    ],
+    "roughness": 0.34187331795692444
+   }
+  ],
+  "source": "https://polyhaven.com/a/desk_lamp_arm_01",
+  "license": "CC0"
+ },
+ "standing_chalkboard_01": {
+  "tris": 1423,
+  "size": [
+   0.9195268154144287,
+   1.5090323686599731,
+   0.758704662322998
+  ],
+  "materials": [
+   {
+    "name": "standing_chalkboard_01_frame",
+    "alpha": "OPAQUE",
+    "albedo": [
+     0.17042860388755798,
+     0.07117895036935806,
+     0.031169474124908447
+    ],
+    "roughness": 0.8355734944343567
+   },
+   {
+    "name": "standing_chalkboard_01_board",
+    "alpha": "OPAQUE",
+    "albedo": [
+     0.05943983048200607,
+     0.03722040355205536,
+     0.026163922622799873
+    ],
+    "roughness": 0.8691078424453735
+   }
+  ],
+  "source": "https://polyhaven.com/a/standing_chalkboard_01",
+  "license": "CC0"
  }
 }

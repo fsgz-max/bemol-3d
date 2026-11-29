@@ -200,9 +200,9 @@ async function main() {
   $('mOrbit').onclick = () => setMode('orbit'); $('mWalk').onclick = () => setMode('walk');
   { // направление обзора пальцем по вертикали — запоминается на этом устройстве
     const tSwipe = $('tSwipe'); $('secLook').hidden = !isTouch;
-    let v = true; try { const sv = localStorage.getItem('bemol.swipeDownUp'); if (sv !== null) v = sv === '1'; } catch (e) {}
+    let v = false; try { const sv = localStorage.getItem('bemol.swipeInvY'); if (sv !== null) v = sv === '1'; } catch (e) {}
     tSwipe.checked = v; controls.swipeDownUp = v;
-    tSwipe.onchange = () => { controls.swipeDownUp = tSwipe.checked; try { localStorage.setItem('bemol.swipeDownUp', tSwipe.checked ? '1' : '0'); } catch (e) {} };
+    tSwipe.onchange = () => { controls.swipeDownUp = tSwipe.checked; try { localStorage.setItem('bemol.swipeInvY', tSwipe.checked ? '1' : '0'); } catch (e) {} };
   }
   // телефон в прогулке: панель прячется (освобождает место под джойстик), сверху — «Облёт · Меню · день/вечер»
   function walkUI() {
@@ -388,7 +388,7 @@ async function main() {
     if (shadowsDirty) renderer.shadowMap.needsUpdate = true;
     renderer.autoClear = true; renderer.render(parkScene, camera);
     if (shadowsDirty) renderer.shadowMap.needsUpdate = true;
-    renderer.autoClear = false; renderer.render(buildingScene, camera);
+    renderer.autoClear = false; lighting.glassFor(camera); renderer.render(buildingScene, camera);
     shadowsDirty = false;
     labels.render(buildingScene, camera);
     controls.afterRender(saved);

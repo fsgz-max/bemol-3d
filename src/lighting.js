@@ -77,11 +77,17 @@ export function createLighting({ renderer, buildingScene, parkScene, model, batc
   const pmremGen = new THREE.PMREMGenerator(renderer);
   const cubeRT = new THREE.WebGLCubeRenderTarget(quality.mobile ? 96 : 160);
   const cubeCam = new THREE.CubeCamera(.05, 60, cubeRT);
-  let envRT = null; const mirrorRT = {};
-  function capture(pos, hide = []) {
+  let envRT = null, outRT = null; const mirrorRT = {};
+  const glassMats = new Set();
+  function capture(pos, hide = [], withPark = false) {
     hide.forEach(o => o.visible = false);
-    const bg = buildingScene.background; buildingScene.background = parkScene.background;
-    cubeCam.position.copy(pos); cubeCam.update(renderer, buildingScene);
+    cubeCam.position.copy(pos);
+    const bg = buildingScene.background;
+    if (withPark) { // парк + здание поверх (как в основном кадре): для стекла, на которое смотрят снаружи
+      cubeCam.update(renderer, parkScene);
+      const ac = renderer.autoClear; renderer.autoClear = false; buildingScene.background = null;
+      cubeCam.update(renderer, buildingScene); renderer.autoClear = ac;
+    } else { buildingScene.background = parkScene.background; cubeCam.update(renderer, buildingScene); }
     buildingScene.background = bg; hide.forEach(o => o.visible = true);
     return pmremGen.fromCubemap(cubeRT.texture);
   }
@@ -89,11 +95,25 @@ export function createLighting({ renderer, buildingScene, parkScene, model, batc
     if (!hasBake) return;
     const mirrors = []; buildingScene.traverse(o => { if (o.isMesh && /^mirror/.test(o.material.name)) mirrors.push(o); });
     const old = envRT; envRT = capture(W(7.6, 1.5, 4.6), mirrors); buildingScene.environment = envRT.texture; old?.dispose();
+    const glassObjs = []; glassMats.clear();
+    buildingScene.traverse(o => { if (o.isMesh && o.material.userData.glass) { glassObjs.push(o); glassMats.add(o.material); } });
+    const oldOut = outRT; outRT = capture(W(7.6, 1.6, 11.5), [...mirrors, ...glassObjs], true); oldOut?.dispose();
+    glassSide = null;
     for (const [name, at] of [['mirror', W(14.6, 1.55, 3.9)], ['mirrorWC', W(13.9, 1.5, 2.2)]]) {
       const ms = mirrors.filter(o => o.material.name === name); if (!ms.length) continue;
       const o2 = mirrorRT[name]; mirrorRT[name] = capture(at, mirrors);
       ms.forEach(o => { o.material.envMap = mirrorRT[name].texture; o.material.envMapIntensity = 1; o.material.needsUpdate = true; }); o2?.dispose();
     }
+  }
+
+  // стекло отражает то, что за спиной у зрителя: снаружи — парк и небо, внутри — зал
+  let glassSide = null;
+  function glassFor(cam) {
+    if (!hasBake || !outRT) return;
+    const x = cam.position.x + 7.58, z = cam.position.z + 3.25;
+    const inside = x > -.05 && x < 15.2 && z > -.05 && z < 6.5 && cam.position.y < 3.6;
+    if (inside === glassSide) return; glassSide = inside;
+    glassMats.forEach(m => { m.envMap = inside ? null : outRT.texture; m.envMapIntensity = inside ? 2.4 : 1.4; });
   }
 
   let t = 0;
@@ -112,7 +132,7 @@ export function createLighting({ renderer, buildingScene, parkScene, model, batc
     renderer.toneMappingExposure = k(DAY.exp, EVE.exp);
   }
   setTime(0);
-  return { setTime, get time() { return t; }, hasBake, uniforms: U, captureReflections };
+  return { setTime, get time() { return t; }, hasBake, uniforms: U, captureReflections, glassFor };
 }
 
 // lights_fragment_maps из three r160, лайтмапа = смесь дневной и вечерней

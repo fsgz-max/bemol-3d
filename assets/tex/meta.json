@@ -111,20 +111,6 @@
   "source": "https://polyhaven.com/a/velour_velvet",
   "license": "CC0"
  },
- "marble_01": {
-  "size": [
-   1.5,
-   1.5
-  ],
-  "mean": [
-   0.4197753965854645,
-   0.320288747549057,
-   0.18458828330039978
-  ],
-  "gray": false,
-  "source": "https://polyhaven.com/a/marble_01",
-  "license": "CC0"
- },
  "beige_wall_001": {
   "size": [
    3.0,

@@ -29,6 +29,9 @@
 в реальном времени — только солнце и фонари парка. Кадр перерисовывается только при движении.
 На телефоне — уменьшенные текстуры (512²) и карты света (2048²).
 
+Стулья, банкетка, кофемашина, деревья парка, скамейки, лаванда и мята в кадках построены в коде (`src/model.js`):
+гнутые трубки, мягкие подушки, листва из карточек с прозрачностью — дёшево для телефона и в стиле проекта.
+
 ## Источники (CC0, Poly Haven)
 Текстуры:
 - [beige_wall_001](https://polyhaven.com/a/beige_wall_001)
@@ -38,7 +41,6 @@
 - [large_grey_tiles](https://polyhaven.com/a/large_grey_tiles)
 - [leafy_grass](https://polyhaven.com/a/leafy_grass)
 - [long_white_tiles](https://polyhaven.com/a/long_white_tiles)
-- [marble_01](https://polyhaven.com/a/marble_01)
 - [poly_wool_herringbone](https://polyhaven.com/a/poly_wool_herringbone)
 - [rectangular_paving](https://polyhaven.com/a/rectangular_paving)
 - [rough_linen](https://polyhaven.com/a/rough_linen)
@@ -51,8 +53,14 @@
 - [carrot_cake](https://polyhaven.com/a/carrot_cake)
 - [ceramic_vase_01](https://polyhaven.com/a/ceramic_vase_01)
 - [croissant](https://polyhaven.com/a/croissant)
+- [desk_lamp_arm_01](https://polyhaven.com/a/desk_lamp_arm_01)
+- [mid_century_lounge_chair](https://polyhaven.com/a/mid_century_lounge_chair)
+- [modern_arm_chair_01](https://polyhaven.com/a/modern_arm_chair_01)
 - [potted_plant_01](https://polyhaven.com/a/potted_plant_01)
 - [potted_plant_02](https://polyhaven.com/a/potted_plant_02)
 - [potted_plant_04](https://polyhaven.com/a/potted_plant_04)
+- [standing_chalkboard_01](https://polyhaven.com/a/standing_chalkboard_01)
+- [street_lamp_01](https://polyhaven.com/a/street_lamp_01)
+- [throw_pillows_01](https://polyhaven.com/a/throw_pillows_01)
 - [wall_clock](https://polyhaven.com/a/wall_clock)
 - [wicker_basket_01](https://polyhaven.com/a/wicker_basket_01)

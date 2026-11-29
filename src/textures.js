@@ -78,5 +78,37 @@ export function makeTextures(images = {}) {
   T.friday = textTex(256, 256, (g, w, h) => { g.fillStyle = '#D9A15B'; g.fillRect(0, 0, w, h); g.fillStyle = '#1E1612'; g.font = '700 120px Oswald'; g.fillText('♭', 20, 130); g.font = '600 34px Oswald'; g.fillText('ПЯТНИЦА', 20, 190); g.fillText('19:00', 20, 232); });
   T.menuBoard = textTex(256, 360, (g, w, h) => { g.fillStyle = '#1E1612'; g.fillRect(0, 0, w, h); g.fillStyle = '#D9A15B'; g.font = '600 30px Oswald'; g.fillText('МЕНЮ ДНЯ', 24, 56); g.fillStyle = '#EDE4D3'; g.font = '500 20px Manrope'; ['Раф «Листопад»', 'Эспрессо-тоник', 'Лимонад с мятой', 'Сбавить тон ♭'].forEach((s, i) => g.fillText(s, 24, 110 + i * 44)); });
   T.record = textTex(256, 256, (g, w, h) => { g.fillStyle = '#0d0c0b'; g.beginPath(); g.arc(128, 128, 127, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.06)'; for (let r = 40; r < 124; r += 3) { g.beginPath(); g.arc(128, 128, r, 0, 7); g.stroke(); } g.fillStyle = '#A3302A'; g.beginPath(); g.arc(128, 128, 36, 0, 7); g.fill(); g.fillStyle = '#EDE4D3'; g.beginPath(); g.arc(128, 128, 4, 0, 7); g.fill(); });
+  // кварц для столешниц: светлый, мелкая крошка, без швов (1 тайл = 0,9 м)
+  T.quartz = tex(1024, 1024, (g, w, h) => {
+    g.fillStyle = '#ECE6DB'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) { const x = rnd() * w, y = rnd() * h, r = 60 + rnd() * 200; const gr = g.createRadialGradient(x, y, 0, x, y, r); const c = rnd() < .5 ? '255,252,246' : '214,205,190'; gr.addColorStop(0, `rgba(${c},.10)`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    for (let i = 0; i < 26000; i++) { const k = rnd(); g.fillStyle = k < .45 ? `rgba(150,140,125,${.25 + rnd() * .35})` : k < .8 ? `rgba(255,255,255,${.4 + rnd() * .5})` : `rgba(110,98,86,${.3 + rnd() * .4})`; const s = rnd() < .9 ? 1 + rnd() * 1.6 : 2 + rnd() * 2.5; g.fillRect(rnd() * w, rnd() * h, s, s); }
+  });
+  // листва деревьев: пучок листьев на прозрачном фоне (оттенок задаёт материал)
+  T.leaves = tex(512, 512, (g, w, h) => {
+    const leaf = (x, y, len, wd, a, c) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(-len / 2, 0); g.quadraticCurveTo(0, -wd, len / 2, 0); g.quadraticCurveTo(0, wd, -len / 2, 0); g.fill(); g.restore(); };
+    for (let pass = 0; pass < 3; pass++) for (let i = 0; i < 520; i++) {
+      const a = rnd() * Math.PI * 2, r = Math.pow(rnd(), .6) * w * .45, x = w / 2 + Math.cos(a) * r, y = h / 2 + Math.sin(a) * r * .92;
+      const L = 30 + pass * 12 + rnd() * 18, lum = [48, 62, 78][pass] + rnd() * 16 - (r / w) * 10;
+      leaf(x, y, 14 + rnd() * 12, 4.5 + rnd() * 3, rnd() * Math.PI * 2, `hsl(${62 + rnd() * 22},${L * .4 | 0}%,${lum | 0}%)`);
+    }
+  }); T.leaves.wrapS = T.leaves.wrapT = THREE.ClampToEdgeWrapping;
+  // лаванда: тонкие серо-зелёные стебли с фиолетовыми колосками
+  T.lavender = tex(256, 512, (g, w, h) => {
+    for (let i = 0; i < 46; i++) {
+      const x0 = w / 2 + (rnd() - .5) * 60, x1 = w / 2 + (rnd() - .5) * 230, y1 = 20 + rnd() * 150, cx = (x0 + x1) / 2 + (rnd() - .5) * 30;
+      g.strokeStyle = `hsl(${95 + rnd() * 20},14%,${42 + rnd() * 14}%)`; g.lineWidth = 1.6 + rnd(); g.beginPath(); g.moveTo(x0, h); g.quadraticCurveTo(cx, (h + y1) / 2, x1, y1); g.stroke();
+      const sp = 60 + rnd() * 50; for (let k = 0; k < 22; k++) { const t = k / 21, yy = y1 + t * sp, xx = x1 + (cx - x1) * t * .12; g.fillStyle = `hsl(${262 + rnd() * 18},${38 + rnd() * 20}%,${44 + rnd() * 18 - t * 10}%)`; g.beginPath(); g.ellipse(xx + (rnd() - .5) * 4, yy, 3.4 - t * 1.2, 4.6, 0, 0, 7); g.fill(); }
+    }
+    for (let i = 0; i < 70; i++) { const x = w / 2 + (rnd() - .5) * 150, y = h - rnd() * 130; g.strokeStyle = `hsl(${100 + rnd() * 20},16%,${46 + rnd() * 16}%)`; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, h); g.lineTo(x + (rnd() - .5) * 70, y); g.stroke(); }
+  }); T.lavender.wrapS = T.lavender.wrapT = THREE.ClampToEdgeWrapping;
+  // мята: куст из овальных листьев
+  T.mint = tex(256, 256, (g, w, h) => {
+    for (let i = 0; i < 150; i++) {
+      const a = -Math.PI / 2 + (rnd() - .5) * 2.6, r = Math.pow(rnd(), .7) * 110, x = w / 2 + Math.cos(a) * r, y = h - 10 + Math.sin(a) * r * 1.05;
+      g.save(); g.translate(x, y); g.rotate(a + Math.PI / 2 + (rnd() - .5)); g.fillStyle = `hsl(${96 + rnd() * 18},${26 + rnd() * 12}%,${24 + rnd() * 18}%)`;
+      g.beginPath(); g.ellipse(0, -8, 7 + rnd() * 4, 11 + rnd() * 5, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(20,40,10,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 2); g.lineTo(0, -17); g.stroke(); g.restore();
+    }
+  }); T.mint.wrapS = T.mint.wrapT = THREE.ClampToEdgeWrapping;
   return T;
 }

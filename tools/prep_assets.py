@@ -6,7 +6,7 @@ import numpy as np
 
 argv = sys.argv[sys.argv.index('--') + 1:]
 SRC, OUT = argv[0], argv[1]
-ONLY = argv[2] if len(argv) > 2 else ''
+ONLY = set(argv[2].split(',')) if len(argv) > 2 else set()
 os.makedirs(os.path.join(OUT, 'tex'), exist_ok=True); os.makedirs(os.path.join(OUT, 'models'), exist_ok=True)
 PREV = os.path.join(os.path.dirname(OUT), 'assets-src', 'previews'); os.makedirs(PREV, exist_ok=True)
 
@@ -16,7 +16,7 @@ def srgb_to_lin(x): return np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.05
 TEX = {  # id: (gray — тонируется цветом материала, сила AO)
     'herringbone_parquet': (False, .8), 'sapele_veneer': (False, .5), 'japanese_cedar_planks': (False, .9),
     'wood_floor_deck': (False, .9), 'rectangular_paving': (False, .9), 'leafy_grass': (False, .7),
-    'long_white_tiles': (True, 1.0), 'velour_velvet': (True, .8, 512), 'marble_01': (False, .6),
+    'long_white_tiles': (True, 1.0), 'velour_velvet': (True, .8, 512),
     'beige_wall_001': (True, .6), 'poly_wool_herringbone': (True, .9, 512), 'large_grey_tiles': (True, 1.0),
     'rough_linen': (True, .8, 512), 'dark_wooden_planks': (False, .9),
 }
@@ -37,7 +37,7 @@ mp = os.path.join(OUT, 'tex', 'meta.json')
 if os.path.exists(mp): tex_meta = json.load(open(mp))
 for tid, spec in TEX.items():
     gray, ao_k = spec[0], spec[1]; tsize = spec[2] if len(spec) > 2 else 1024
-    if ONLY and ONLY not in ('tex', tid): continue
+    if ONLY and not ONLY & {'tex', tid}: continue
     d = os.path.join(SRC, 'tex', tid); meta = json.load(open(os.path.join(d, 'meta.json')))
     c = load_px(os.path.join(d, 'diffuse.jpg'))
     if os.path.exists(os.path.join(d, 'ao.jpg')):
@@ -71,6 +71,13 @@ MODELS = {
     'wicker_basket_01': {'*': .15},
     'bar_chair_round_01': {'*': .2},
     'ceramic_vase_01': {'*': .3},
+    # кресла, подушки, фонарь, лампа, доска; 'nodes' — оставить только эти объекты, 'opaque' — материалы без прозрачности (заменяются на сайте)
+    'modern_arm_chair_01': {'*': .45},
+    'mid_century_lounge_chair': {'*': .6},
+    'throw_pillows_01': {'*': .35, 'nodes': ['throw_pillows_01_pillow01']},
+    'street_lamp_01': {'*': .12, 'street_lamp_01_glass': 1, 'opaque': ['street_lamp_01_glass']},
+    'desk_lamp_arm_01': {'*': .14},
+    'standing_chalkboard_01': {'*': .6},
 }
 mmeta_path = os.path.join(OUT, 'models', 'meta.json')
 model_meta = json.load(open(mmeta_path)) if os.path.exists(mmeta_path) else {}
@@ -88,12 +95,15 @@ def render_preview(obj, path):
     sc.render.filepath = path; bpy.ops.render.render(write_still=True)
 
 for mid, cfg in MODELS.items():
-    if ONLY and ONLY not in ('models', mid): continue
+    if ONLY and not ONLY & {'models', mid}: continue
     bpy.ops.wm.read_factory_settings(use_empty=True)
     src = glob.glob(os.path.join(SRC, 'models', mid, '*.gltf'))[0]
     src_alpha = {m.get('name'): m.get('alphaMode', 'OPAQUE') for m in json.load(open(src)).get('materials', [])}
     bpy.ops.import_scene.gltf(filepath=src)
     objs = [o for o in bpy.context.scene.objects if o.type == 'MESH']
+    if cfg.get('nodes'):
+        for o in [o for o in objs if o.name not in cfg['nodes']]: bpy.data.objects.remove(o, do_unlink=True)
+        objs = [o for o in bpy.context.scene.objects if o.type == 'MESH']
     for o in [o for o in bpy.context.scene.objects if o.type != 'MESH']:
         for c in o.children: c.parent = None
     # убрать лишние материалы (стекло часов)
@@ -148,7 +158,7 @@ for mid, cfg in MODELS.items():
                 ins = [l.from_node for i in rn.inputs for l in i.links]; rn = ins[0] if ins else None
             if rn is not None and rn.image:
                 rp = np.array(rn.image.pixels[:], np.float32).reshape(-1, 4); rough = float(rp[:, 1].mean())
-        alpha_mode = 'MASK' if src_alpha.get(mat.name.split('.')[0], 'OPAQUE') != 'OPAQUE' else 'OPAQUE'
+        alpha_mode = 'MASK' if src_alpha.get(mat.name.split('.')[0], 'OPAQUE') != 'OPAQUE' and mat.name.split('.')[0] not in cfg.get('opaque', []) else 'OPAQUE'
         for l in list(bsdf.inputs['Alpha'].links): nt.links.remove(l)
         bsdf.inputs['Alpha'].default_value = 1.0
         size = cfg.get('tex', 512); mean = [.5, .5, .5]

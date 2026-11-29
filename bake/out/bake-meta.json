@@ -1,6 +1,6 @@
 {
  "size": 3072,
- "density": 70.4312441945076,
+ "density": 72.72727116942406,
  "batches": [
   {
    "name": "building/plinth",
@@ -40,11 +40,11 @@
   },
   {
    "name": "building/sapPanelV",
-   "vertices": 2841
+   "vertices": 2845
   },
   {
    "name": "building/white",
-   "vertices": 336
+   "vertices": 332
   },
   {
    "name": "building/graphite",
@@ -56,7 +56,7 @@
   },
   {
    "name": "building/vc_r0.8_m0",
-   "vertices": 11565
+   "vertices": 4324
   },
   {
    "name": "building/MeshStandardMaterial",
@@ -76,39 +76,43 @@
   },
   {
    "name": "building/vc_r0.5_m0",
-   "vertices": 2260
+   "vertices": 9874
   },
   {
    "name": "building/quartz",
-   "vertices": 532
+   "vertices": 1072
   },
   {
    "name": "building/vc_r0.28_m1",
-   "vertices": 2153
+   "vertices": 1593
   },
   {
    "name": "building/vc_r0.32_m0.9",
-   "vertices": 1056
+   "vertices": 2090
+  },
+  {
+   "name": "building/darkWood",
+   "vertices": 13714
   },
   {
    "name": "building/vc_r0.08_m1",
-   "vertices": 2096
+   "vertices": 8738
   },
   {
    "name": "building/vc_r0.12_m0",
-   "vertices": 3581
-  },
-  {
-   "name": "building/amberGlass",
-   "vertices": 454
-  },
-  {
-   "name": "building/vc_r0.7_m0",
-   "vertices": 9092
+   "vertices": 6021
   },
   {
    "name": "building/vc_r0.6_m0",
-   "vertices": 72
+   "vertices": 8016
+  },
+  {
+   "name": "building/amberGlass",
+   "vertices": 414
+  },
+  {
+   "name": "building/vc_r0.7_m0",
+   "vertices": 22728
   },
   {
    "name": "building/MeshStandardMaterial",
@@ -139,6 +143,10 @@
    "vertices": 3237
   },
   {
+   "name": "building/vc_r0.9_m0",
+   "vertices": 1295
+  },
+  {
    "name": "building/potted_plant_04",
    "vertices": 33540
   },
@@ -148,15 +156,15 @@
   },
   {
    "name": "building/cognac",
-   "vertices": 66388
+   "vertices": 58636
   },
   {
    "name": "building/linen",
-   "vertices": 4524
+   "vertices": 8046
   },
   {
    "name": "building/linenOlive",
-   "vertices": 1800
+   "vertices": 3138
   },
   {
    "name": "building/rugLounge",
@@ -169,10 +177,6 @@
   {
    "name": "building/verde",
    "vertices": 736
-  },
-  {
-   "name": "building/darkWood",
-   "vertices": 4980
   },
   {
    "name": "building/MeshStandardMaterial",
@@ -204,15 +208,11 @@
   },
   {
    "name": "building/vc_r0.28_m1",
-   "vertices": 636
+   "vertices": 594
   },
   {
-   "name": "building/vc_r0.9_m0",
-   "vertices": 495
-  },
-  {
-   "name": "building/vc_r1_m0",
-   "vertices": 4
+   "name": "building/MeshStandardMaterial",
+   "vertices": 50
   },
   {
    "name": "building/potted_plant_01_pot",
@@ -227,8 +227,12 @@
    "vertices": 50
   },
   {
+   "name": "building/modern_arm_chair_01_legs",
+   "vertices": 3906
+  },
+  {
    "name": "building/caramel",
-   "vertices": 18902
+   "vertices": 5920
   },
   {
    "name": "building/rugCab",
@@ -239,12 +243,20 @@
    "vertices": 4
   },
   {
+   "name": "building/mid_century_lounge_chair",
+   "vertices": 6814
+  },
+  {
    "name": "building/wall_clock",
    "vertices": 3488
   },
   {
    "name": "building/vc_r0.5_m0.5",
-   "vertices": 26068
+   "vertices": 28580
+  },
+  {
+   "name": "building/desk_lamp_arm_01",
+   "vertices": 5628
   },
   {
    "name": "building/vc_r0.4_m0.3",
@@ -259,12 +271,28 @@
    "vertices": 120
   },
   {
+   "name": "building/lavenderCard",
+   "vertices": 228
+  },
+  {
+   "name": "building/mintCard",
+   "vertices": 120
+  },
+  {
    "name": "building/wicker_basket_01",
    "vertices": 6336
   },
   {
    "name": "building/velvetOlive",
-   "vertices": 900
+   "vertices": 1764
+  },
+  {
+   "name": "building/standing_chalkboard_01_frame",
+   "vertices": 2113
+  },
+  {
+   "name": "building/standing_chalkboard_01_board",
+   "vertices": 16
   },
   {
    "name": "building/MeshStandardMaterial",
@@ -312,11 +340,11 @@
   },
   {
    "name": "quietCafe/darkWood",
-   "vertices": 1248
+   "vertices": 7106
   },
   {
    "name": "quietCafe/cognac",
-   "vertices": 4752
+   "vertices": 5400
   },
   {
    "name": "quietCafe/caramel",
@@ -324,11 +352,11 @@
   },
   {
    "name": "quietTrain/darkWood",
-   "vertices": 4152
+   "vertices": 23668
   },
   {
    "name": "quietTrain/caramel",
-   "vertices": 15840
+   "vertices": 18000
   },
   {
    "name": "quietTrain/screen",
@@ -388,11 +416,11 @@
   },
   {
    "name": "door_entrance/vc_r0.5_m0.3",
-   "vertices": 20
+   "vertices": 84
   },
   {
    "name": "door_entrance/vc_r0.28_m1",
-   "vertices": 48
+   "vertices": 144
   }
  ]
 }

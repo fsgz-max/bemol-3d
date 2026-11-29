@@ -25,7 +25,7 @@ export function createControls({ camera, dom, colliders, invalidate, onInteract,
   orbit.addEventListener('start', () => { stopAutoRotate(); onInteract?.('orbit'); });
 
   const S = { mode: 'orbit', interior: false, yaw: 0, pitch: 0, walkTween: null, keys: new Set(), idleT: 0, autoRotateAllowed: false,
-    vel: new THREE.Vector2(), joy: null, look: null, locked: false, crouch: false, jumpY: 0, jumpV: 0, bobT: 0, bob: 0, eyeH: EYE, swipeDownUp: true };
+    vel: new THREE.Vector2(), joy: null, look: null, locked: false, crouch: false, jumpY: 0, jumpV: 0, bobT: 0, bob: 0, eyeH: EYE, swipeDownUp: false };
   const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), ray = new THREE.Ray();
 
   // ---------- столкновения ----------
@@ -79,7 +79,7 @@ export function createControls({ camera, dom, colliders, invalidate, onInteract,
     if (S.look && e.pointerId === S.look.id && !S.locked) {
       const dx = e.clientX - S.look.x, dy = e.clientY - S.look.y; S.look.x = e.clientX; S.look.y = e.clientY;
       const touch = e.pointerType === 'touch', k = (camera.fov * Math.PI / 180) / dom.clientHeight * (touch ? 1.15 : 1);
-      // ведём палец влево — смотрим влево; по вертикали: свайп вниз — смотреть вверх (переключается в меню)
+      // ведём палец влево — смотрим влево, вниз — смотрим вниз (вертикаль можно перевернуть в меню)
       S.yaw -= dx * k;
       S.pitch = clampPitch(S.pitch + (touch && S.swipeDownUp ? -dy : dy) * k); applyLook(); invalidate();
     }

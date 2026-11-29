@@ -2,7 +2,7 @@
 // от него зависит последовательность случайных чисел, а значит и запечённый свет.
 import * as THREE from 'three';
 import { rnd, pick } from './rng.js';
-import { ctx, W, H, OX, OZ, mesh, box, boxE, rbox, cyl, sph, capsule, lathe, torus, plane, floor, disc, wall, faces, addCollider, arcSlab, pleatedShade, place } from './builders.js';
+import { ctx, W, H, OX, OZ, mesh, box, boxE, rbox, cyl, sph, capsule, lathe, torus, plane, floor, disc, wall, faces, addCollider, arcSlab, pleatedShade, place, bentTube, pillow, pillowGeo, slab, arcPts, smoothNormals } from './builders.js';
 
 function dropBoxFace(geo, face) { // убрать грань BoxGeometry (0..5: +x,-x,+y,-y,+z,-z)
   const g = geo.groups[face], idx = Array.from(geo.index.array);
@@ -23,20 +23,48 @@ export function buildModel({ M, G, pic, plain, T, assets }) {
   ctx.B = P;
   { const g = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), M.grass); g.rotation.x = -Math.PI / 2; g.position.set(OX, -.45, OZ); g.receiveShadow = true; P.add(g); }
   floor(-30, 45, 11.8, 14.6, M.pave, -.44);
+  // дерево: ствол с наклоном, ветви и крона из пучков листвы (карточки с альфа-текстурой, нормали — от центра кроны)
   function tree(x, z, s = 1, m = M.tree1) {
-    cyl(.12 * s, .18 * s, 2.2 * s, M.trunk, x, -.45 + 1.1 * s, z, 10);
-    const n = 4 + Math.floor(rnd() * 3);
-    for (let i = 0; i < n; i++) { const o = mesh(new THREE.IcosahedronGeometry((1 + rnd() * .6) * s, 1), m, x + (rnd() - .5) * 1.6 * s, -.45 + (2.6 + rnd() * 1.4) * s, z + (rnd() - .5) * 1.6 * s); o.rotation.set(rnd(), rnd(), rnd()); }
+    const y0 = -.45, th = 2.3 * s, lx = (rnd() - .5) * .35 * s, lz = (rnd() - .5) * .35 * s;
+    const tg = new THREE.CylinderGeometry(.1 * s, .19 * s, th, 10, 4), tp = tg.attributes.position;
+    for (let i = 0; i < tp.count; i++) { const t = tp.getY(i) / th + .5; tp.setX(i, tp.getX(i) + lx * t * t); tp.setZ(i, tp.getZ(i) + lz * t * t); }
+    tg.computeVertexNormals(); mesh(tg, M.trunk, x, y0 + th / 2, z);
+    const top = new THREE.Vector3(x + lx, y0 + th, z + lz), C = top.clone().add(new THREE.Vector3(0, 1.25 * s, 0));
+    const nb = 4 + Math.floor(rnd() * 3), up = new THREE.Vector3(0, 1, 0);
+    for (let i = 0; i < nb; i++) {
+      const a = i / nb * Math.PI * 2 + rnd() * .8, len = (1.1 + rnd() * .6) * s, dir = new THREE.Vector3(Math.cos(a) * .75, .9 + rnd() * .5, Math.sin(a) * .75).normalize();
+      const from = top.clone().add(new THREE.Vector3(0, -(.1 + rnd() * .5) * s, 0)), b = cyl(.03 * s, .075 * s, len, M.trunk, 0, 0, 0, 7);
+      b.position.copy(from).addScaledVector(dir, len / 2); b.quaternion.setFromUnitVectors(up, dir);
+    }
+    const R = new THREE.Vector3(1.75, 1.35, 1.75).multiplyScalar(s * (.9 + rnd() * .25)), n = Math.round(70 * s);
+    const P = [], N = [], UV = [], I = [], q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+      const u = rnd() * 2 - 1, ph = rnd() * Math.PI * 2, k = .55 + .45 * Math.pow(rnd(), .5), sq = Math.sqrt(1 - u * u);
+      const c = new THREE.Vector3(Math.cos(ph) * sq * R.x * k, u * R.y * k, Math.sin(ph) * sq * R.z * k).add(C);
+      const sz = (1.0 + rnd() * .6) * s; q.setFromEuler(e.set(rnd() * 6.28, rnd() * 6.28, rnd() * 6.28)); const base = P.length / 3;
+      for (const [a, b2] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        v.set(a * sz / 2, b2 * sz / 2, 0).applyQuaternion(q).add(c); P.push(v.x, v.y, v.z);
+        const nn = v.clone().sub(C).divide(R).normalize(); N.push(nn.x, nn.y, nn.z); UV.push((a + 1) / 2, (b2 + 1) / 2);
+      }
+      I.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); fg.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); fg.setIndex(I);
+    mesh(fg, m, 0, 0, 0);
   }
   [[-5, -4, 1.3], [-7, 3, 1.1], [-9, -1, 1.4], [3, -5, 1.2], [9, -5.5, 1.4], [15, -4.5, 1.1], [21, -3, 1.3], [22, 4, 1.2], [21.5, 9.5, 1], [13, 18.5, 1.4], [24, 17, 1.1], [-14, 4, 1.5], [28, -8, 1.6], [-2, -12, 1.5], [14, -12, 1.6], [-20, 18, 1.4]]
     .forEach(([x, z, s], i) => tree(x, z, s, [M.tree1, M.tree2, M.tree3, M.tree1][i % 4]));
   const parkLamps = [[-6, 11.6], [2.5, 11.6], [12.5, 11.6], [22, 11.6]];
-  parkLamps.forEach(([x, z]) => { cyl(.05, .07, 3.6, M.blackMetal, x, -.45 + 1.8, z, 10); sph(.18, G.lamp, x, 3.25, z); });
-  // скамейки вдоль аллеи
+  // фонари: классический парковый фонарь (CC0), плафон светится
+  parkLamps.forEach(([x, z]) => place('street_lamp_01', x, -.45, z, Math.PI / 2, .95, P, { street_lamp_01_glass: G.lamp, street_lamp_01_bulb: G.bulb }) || (cyl(.05, .07, 3.6, M.blackMetal, x, -.45 + 1.8, z, 10), sph(.18, G.lamp, x, 3.25, z)));
+  // скамейки вдоль аллеи: гнутый стальной каркас, скруглённые деревянные рейки, лицом к павильону
   [[-2, 12.0], [7.6, 12.0], [17, 12.0]].forEach(([x, z]) => {
-    for (let k = 0; k < 4; k++) boxE(x - .8, x + .8, -.03, 0, z - .22 + k * .11, z - .13 + k * .11, M.darkWood, P);
-    for (const dx of [-.7, .7]) { boxE(x + dx - .03, x + dx + .03, -.45, -.02, z - .22, z + .22, M.blackMetal, P); boxE(x + dx - .03, x + dx + .03, -.02, .38, z + .18, z + .22, M.blackMetal, P); }
-    for (let k = 0; k < 2; k++) boxE(x - .8, x + .8, .1 + k * .14, .2 + k * .14, z + .2, z + .23, M.darkWood, P);
+    const g = new THREE.Group(); g.position.set(x, -.45, z); P.add(g);
+    for (const dx of [-.68, .68]) {
+      bentTube([[dx, 0, -.24], [dx, .4, -.21], [dx, .41, .17], [dx, .86, .3]], .018, M.blackMetal, g, { bend: .07 });
+      bentTube([[dx, 0, .23], [dx, .41, .15]], .018, M.blackMetal, g, { bend: .02 });
+    }
+    for (let k = 0; k < 4; k++) rbox(1.62, .035, .085, .012, M.darkWood, 0, .44, -.17 + k * .1, g);
+    for (let k = 0; k < 3; k++) { const o = rbox(1.62, .085, .03, .012, M.darkWood, 0, .55 + k * .11, .2 + k * .036, g); o.rotation.x = -.32; }
   });
 
   /* ---------- цоколь и полы ---------- */
@@ -71,9 +99,9 @@ export function buildModel({ M, G, pic, plain, T, assets }) {
   plane(.42, .13, G.busy, 4.35, 2.4, 2.556);
   wall(4.8, 5, 0, 2.5, H, faces(M.sap, { nx: M.sage }));
   // кухня и санузлы: стена со скрытыми дверями в сетке панелей (кухня 11,25–12,05; гостевой санузел 13,1–13,85)
-  wall(8.85, 8.97, 0, 3, H, faces(M.white, { nx: M.sap }));
+  wall(8.85, 8.97, 0, 2.94, H, faces(M.white, { nx: M.sap }));
   const kw = faces(M.white, { pz: M.sap });
-  wall(8.85, 11.25, 2.94, 3.06, H, kw); wall(12.05, 13.1, 2.94, 3.06, H, kw); wall(13.85, 15.16, 2.94, 3.06, H, kw);
+  wall(8.85, 11.25, 2.94, 3.06, H, faces(M.white, { pz: M.sap, nx: M.sap })); wall(12.05, 13.1, 2.94, 3.06, H, kw); wall(13.85, 15.16, 2.94, 3.06, H, kw);
   wall(11.25, 12.05, 2.94, 3.06, H - 2.2, kw, 2.2); wall(13.1, 13.85, 2.94, 3.06, H - 2.2, kw, 2.2);
   // кухня ↔ служебный санузел: проём 0,3–1,08
   wall(12.87, 12.97, 0, .3, H, faces(M.white)); wall(12.87, 12.97, 1.08, 2.94, H, faces(M.white)); wall(12.87, 12.97, .3, 1.08, H - 2.2, faces(M.white), 2.2);
@@ -91,7 +119,11 @@ export function buildModel({ M, G, pic, plain, T, assets }) {
   function door(name, hx, hz, w, along, swing, mats, { h = 2.18, t = .04, glass = false } = {}) {
     const g = mkGroup('door_' + name); g.position.set(hx, 0, hz);
     if (along === 'x') {
-      if (glass) { boxE(0, w, 0, h, -.02, .02, M.frame, g); boxE(.06, w - .06, .08, h - .08, -.008, .008, M.glass, g); [0, 1].forEach(s => boxE(w - .1, w - .07, .7, 1.6, s ? .02 : -.05, s ? .05 : -.02, M.brass, g)); }
+      if (glass) { // рама из брусков и стекло (раньше рама была сплошной — дверь выглядела чёрной плитой)
+        boxE(0, .06, 0, h, -.02, .02, M.frame, g); boxE(w - .06, w, 0, h, -.02, .02, M.frame, g);
+        boxE(.06, w - .06, 0, .1, -.02, .02, M.frame, g); boxE(.06, w - .06, h - .07, h, -.02, .02, M.frame, g);
+        boxE(.06, w - .06, .1, h - .07, -.006, .006, M.glass, g);
+        [0, 1].forEach(s => { boxE(w - .12, w - .1, .7, 1.6, s ? .045 : -.065, s ? .065 : -.045, M.brass, g); [.78, 1.52].forEach(y => boxE(w - .12, w - .1, y - .01, y + .01, s ? .02 : -.045, s ? .045 : -.02, M.brass, g)); }); }
       else { boxE(.004, w - .004, .008, h, -t / 2, t / 2, mats, g); [-1, 1].forEach(s => { cyl(.01, .01, .12, M.brass, w - .07, 1.02, s * (t / 2 + .03), 8, g).rotation.x = Math.PI / 2; boxE(w - .2, w - .06, 1.01, 1.03, s * (t / 2 + .045) - .01, s * (t / 2 + .045) + .01, M.brass, g); }); }
     } else {
       boxE(-t / 2, t / 2, .008, h, .004, w - .004, mats, g);
@@ -146,31 +178,33 @@ export function buildModel({ M, G, pic, plain, T, assets }) {
   plane(2.6, .65, M.letters, 15.375, 2.3, 3.4, Math.PI / 2);
 
   /* ---------- общие предметы ---------- */
+  // стул: лицом к (cx, cz). Дерево: точёные ножки, задние ножки плавно переходят в стойки спинки, гнутая спинка,
+  // мягкое сиденье (soft — ещё и мягкая накладка на спинке). metal — терраса: графитовая гнутая трубка и коньячные подушки.
   function chair(x, z, cx, cz, { seat = M.cognac, frame = M.darkWood, h = .46, p = B, soft = false, metal = false } = {}) {
     const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = Math.atan2(-(cx - x), -(cz - z)); p.add(g);
-    const legs = [[-.18, -.17], [.18, -.17], [-.18, .17], [.18, .17]];
-    if (metal) { // терраса: графитовый каркас из трубки, подушки
-      legs.forEach(([a, b]) => cyl(.012, .012, h, frame, a, h / 2, b, 8, g));
-      boxE(-.2, .2, h - .03, h - .01, -.19, .19, frame, g);
-      rbox(.42, .05, .4, .02, seat, 0, h + .02, 0, g);
-      [-.18, .18].forEach(a => cyl(.012, .012, .42, frame, a, h + .21, .18, 8, g));
-      arcSlab(.5, .012, .03, .82, frame, 0, h + .38, .18, g, 10); arcSlab(.5, .012, .03, .82, frame, 0, h + .2, .18, g, 10);
-      rbox(.36, .2, .04, .02, seat, 0, h + .28, .16, g);
+    if (metal) {
+      for (const sx of [-1, 1]) {
+        bentTube([[sx * .2, 0, -.22], [sx * .2, h - .025, -.2], [sx * .2, h - .025, .16], [sx * .205, h + .43, .25]], .011, frame, g, { bend: .06 });
+        bentTube([[sx * .2, 0, .25], [sx * .2, h - .025, .16]], .011, frame, g, { bend: .02 });
+      }
+      bentTube([[-.205, h + .43, .25], [0, h + .45, .31], [.205, h + .43, .25]], .011, frame, g, { bend: .2 });
+      bentTube([[-.2, h + .2, .205], [0, h + .21, .25], [.2, h + .2, .205]], .009, frame, g, { bend: .2 });
+      bentTube([[-.2, h - .05, -.2], [.2, h - .05, -.2]], .008, frame, g);
+      rbox(.41, .014, .37, .006, frame, 0, h - .012, -.02, g);
+      pillow(.43, .06, .41, seat, 0, h + .025, -.02, g, { r: .026, puff: .3, seg: 2 });
+      const bk = mesh(pillowGeo(.39, .19, .045, { axis: 'z', r: .02, puff: .3, bend: .5, seg: 2 }), seat, 0, h + .31, .235, g); bk.rotation.x = -.2;
       return g;
     }
-    legs.forEach(([a, b], i) => { const l = cyl(.013, .017, h - .03, frame, a, (h - .03) / 2, b, 10, g); l.rotation.x = b < 0 ? -.04 : .04; });
-    [[0, -.17, .38, .03], [0, .17, .38, .03]].forEach(([a, b, w, d]) => boxE(a - w / 2, a + w / 2, h - .09, h - .04, b - d / 2, b + d / 2, frame, g));
-    [-.18, .18].forEach(a => boxE(a - .015, a + .015, h - .09, h - .04, -.16, .16, frame, g));
-    if (soft) {
-      rbox(.46, .1, .44, .04, seat, 0, h + .01, 0, g, 2);
-      arcSlab(.42, .07, .4, 1.1, seat, 0, h + .07, .2, g, 14);
-      [-.17, .17].forEach(a => cyl(.014, .014, .2, frame, a, h + .07, .22, 8, g));
-    } else {
-      boxE(-.21, .21, h - .04, h - .015, -.2, .2, frame, g);
-      rbox(.42, .05, .4, .02, seat, 0, h + .01, -.005, g, 2);
-      [-.18, .18].forEach(a => cyl(.013, .013, .36, frame, a, h + .17, .18, 8, g));
-      arcSlab(.46, .018, .13, .92, frame, 0, h + .21, .19, g, 14);
+    for (const sx of [-1, 1]) {
+      const l = cyl(.017, .012, h - .03, frame, sx * .19, (h - .03) / 2, -.18, 8, g); l.rotation.z = sx * .025; l.rotation.x = .02;
+      bentTube([[sx * .18, 0, .22], [sx * .185, h - .04, .17], [sx * .175, h + .43, .235]], .014, frame, g, { bend: .12, radial: 8 });
+      const st = cyl(.008, .008, .36, frame, sx * .186, .17, -.005, 8, g); st.rotation.x = Math.PI / 2 + .1;
     }
+    { const st = cyl(.008, .008, .37, frame, 0, .15, -.18, 8, g); st.rotation.z = Math.PI / 2; }
+    rbox(.39, .05, .37, .012, frame, 0, h - .055, -.005, g);
+    pillow(.44, .065, .42, seat, 0, h + .002, -.01, g, { r: .026, puff: .28, seg: 2 });
+    const shell = mesh(pillowGeo(.42, .15, .018, { axis: 'z', r: .008, puff: 0, bend: .45, seg: 2 }), frame, 0, h + .33, .232, g); shell.rotation.x = -.13;
+    if (soft) { const pad = mesh(pillowGeo(.38, .17, .04, { axis: 'z', r: .018, puff: .35, bend: .43, seg: 2 }), seat, 0, h + .3, .2, g); pad.rotation.x = -.13; }
     return g;
   }
   function roundTable(x, z, r, h, top, p = B, base = M.blackMetal) {
@@ -191,8 +225,25 @@ export function buildModel({ M, G, pic, plain, T, assets }) {
     else if (s >= .78) place('potted_plant_02', x, y, z, r * 6.28, s * 1.05, p);
     else place('potted_plant_04', x, y, z, r * 6.28, s * 2.1, p);
   }
+  // диванная подушка (модель CC0, ткань — материал проекта); ry — куда смотрит лицевая сторона
+  function cushion(x, y, z, ry, m, s = .78) { if (!place('throw_pillows_01', x, y, z, ry, s, B, { throw_pillows_01: m })) { const c = rbox(.4, .4, .13, .07, m, x, y + .2, z); c.rotation.y = ry; } }
+  // пучок растений: три скрещённые карточки, нормали вверх-наружу (мягкая светотень)
+  function tuft(x, y, z, w, h, m, p = B) {
+    const P = [], N = [], UV = [], I = [], a0 = rnd() * Math.PI;
+    for (let k = 0; k < 3; k++) {
+      const a = a0 + k * Math.PI / 3, cx = Math.cos(a) * w / 2, cz = Math.sin(a) * w / 2, b = P.length / 3;
+      for (const [sx, sy] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { const px = x + sx * cx, py = y + sy * h, pz = z + sx * cz; P.push(px, py, pz); const v = new THREE.Vector3(px - x, py - (y - h * .4), pz - z).normalize(); N.push(v.x, v.y, v.z); UV.push((sx + 1) / 2, sy); }
+      I.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I);
+    const o = mesh(g, m, 0, 0, 0, p); o.castShadow = false; return o;
+  }
   function stool(x, z, p = B) { place('bar_chair_round_01', x, 0, z, Math.PI + rnd() * .3, 1.0, p); }
-  function armchair(x, z, cx, cz) {
+  // кресла — модели CC0: у чтения — деревянный каркас и подушки в карамельном велюре, в кабинете — кожаное кресло «середины века»
+  function armchair(x, z, cx, cz, kind = 'reading') {
+    const ry = Math.atan2(cx - x, cz - z);
+    const o = kind === 'cabinet' ? place('mid_century_lounge_chair', x, 0, z, ry, .84) : place('modern_arm_chair_01', x, 0, z, ry, .9, B, { modern_arm_chair_01_pillow: M.caramel });
+    if (o) return o;
     const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = Math.atan2(-(cx - x), -(cz - z)); B.add(g);
     rbox(.74, .2, .7, .07, M.caramel, 0, .2, .02, g, 2);
     rbox(.6, .12, .56, .05, M.caramel, 0, .36, -.02, g, 2);
@@ -200,10 +251,21 @@ export function buildModel({ M, G, pic, plain, T, assets }) {
     [-.33, .33].forEach(a => rbox(.12, .28, .66, .06, M.caramel, a, .42, .02, g, 2));
     for (const [a, b] of [[-.3, -.27], [.3, -.27], [-.3, .29], [.3, .29]]) cyl(.018, .012, .1, M.brass, a, .05, b, 8, g);
   }
-  function cup(x, y, z, p = B, m = M.ceramic) { lathe([[0, 0], [.028, 0], [.034, .012], [.04, .06], [.037, .062], [.034, .016], [0, .014]], m, x, y, z, 16, p); }
+  // чашка с ручкой; ry — куда смотрит ручка
+  function cup(x, y, z, p = B, m = M.ceramic, ry = rnd() * 6.28) {
+    lathe([[0, 0], [.028, 0], [.034, .012], [.04, .06], [.037, .062], [.034, .016], [0, .014]], m, x, y, z, 16, p);
+    const hd = new THREE.Mesh(new THREE.TorusGeometry(.016, .0045, 6, 10, Math.PI), m); hd.position.set(x + Math.cos(ry) * .041, y + .034, z + Math.sin(ry) * .041); hd.rotation.set(0, -ry, -Math.PI / 2); hd.castShadow = hd.receiveShadow = true; p.add(hd);
+  }
+  // книга: цветная обложка и корешок, сверху светлый срез страниц
+  const pages = plain('#e6dcc6', .9, undefined, { lm: .4 });
+  const bookMat = (c) => faces(plain(c, .8, undefined, { lm: .4 }), { py: pages });
   function books(x0, x1, y, z, depth, palette, p = B) {
     let x = x0;
-    while (x < x1) { const t = .025 + rnd() * .035, hh = .2 + rnd() * .1; if (x + t > x1) break; box(t, hh, depth * (.8 + rnd() * .2), plain(pick(palette), .8, undefined, { lm: .4 }), x + t / 2, y + hh / 2, z, p); x += t + .003; if (rnd() < .05) x += .06; }
+    while (x < x1) { const t = .025 + rnd() * .035, hh = .2 + rnd() * .1; if (x + t > x1) break; box(t, hh, depth * (.8 + rnd() * .2), bookMat(pick(palette)), x + t / 2, y + hh / 2, z, p); x += t + .003; if (rnd() < .05) x += .06; }
+  }
+  // стопка книг плашмя
+  function bookStack(x, y, z, n, palette, p = B) {
+    for (let i = 0; i < n; i++) { const w = .15 + rnd() * .06, d = .21 + rnd() * .05, t = .022 + rnd() * .018; const b = box(w, t, d, faces(plain(pick(palette), .8, undefined, { lm: .4 }), { px: pages, nz: pages, pz: pages }), x, y + t / 2, z, p); b.rotation.y = (rnd() - .5) * .5; y += t; }
   }
 
   /* ---------- бар (П2) ---------- */
@@ -212,21 +274,45 @@ export function buildModel({ M, G, pic, plain, T, assets }) {
   addCollider(5, 8.85, 0, .62, 0, 1);
   [5.6, 6.2, 6.8, 7.4, 8.0].forEach(x => boxE(x - .003, x + .003, .1, .88, .6, .603, joint));
   [5.3, 5.9, 6.5, 7.1, 7.7, 8.3].forEach(x => boxE(x - .05, x + .05, .72, .73, .6, .615, M.brass));
-  { // кофемашина
-    const x = 6.6, y = .94, z = .3;
-    rbox(.82, .46, .5, .04, M.steel, x, y + .27, z); boxE(x - .4, x + .4, y + .5, y + .52, z - .23, z + .23, M.chrome);
-    boxE(x - .38, x + .38, y + .38, y + .46, z + .249, z + .252, M.black);
-    [-.2, .2].forEach(dx => { cyl(.05, .045, .07, M.chrome, x + dx, y + .1, z + .2, 18); cyl(.034, .034, .03, M.black, x + dx, y + .05, z + .24, 14); const h = cyl(.012, .015, .16, M.black, x + dx, y + .05, z + .34, 8); h.rotation.x = Math.PI / 2; });
-    [-.33, .33].forEach(dx => { const w = cyl(.007, .007, .28, M.chrome, x + dx, y + .16, z + .3, 8); w.rotation.x = .35; });
-    boxE(x - .36, x + .36, y, y + .02, z + .1, z + .32, M.chrome);
-    [-.12, .12].forEach(dx => { const gge = cyl(.035, .035, .01, M.chrome, x + dx, y + .36, z + .252, 18); gge.rotation.x = Math.PI / 2; });
-    for (let i = 0; i < 6; i++) cup(x - .3 + i * .12, y + .52, z - .05 + (i % 2) * .1);
+  { // кофемашина: стальной корпус с деревянными боковинами, две группы с холдерами, манометр, паровые трубки, поддон, подогрев чашек сверху
+    const g = new THREE.Group(); g.position.set(6.6, .94, .3); B.add(g);
+    [[-.34, -.18], [.34, -.18], [-.34, .14], [.34, .14]].forEach(([a, b]) => cyl(.018, .022, .04, M.black, a, .02, b, 10, g));
+    rbox(.76, .44, .42, .03, M.steel, 0, .28, -.02, g, 3);
+    for (const sx of [-1, 1]) rbox(.026, .42, .43, .01, M.darkWood, sx * .392, .28, -.02, g, 2);
+    rbox(.72, .012, .38, .005, M.chrome, 0, .505, -.03, g);
+    bentTube([[-.35, .555, -.2], [.35, .555, -.2], [.35, .555, .15], [-.35, .555, .15], [-.35, .555, -.2]], .006, M.chrome, g, { bend: .03, radial: 6 });
+    [[-.35, -.2], [.35, -.2], [.35, .15], [-.35, .15]].forEach(([a, b]) => cyl(.005, .005, .05, M.chrome, a, .53, b, 6, g));
+    rbox(.6, .1, .012, .004, M.black, 0, .43, .196, g);
+    { const gg = cyl(.034, .034, .016, M.chrome, 0, .43, .205, 20, g); gg.rotation.x = Math.PI / 2; const f = cyl(.028, .028, .004, M.ceramic, 0, .43, .214, 20, g); f.rotation.x = Math.PI / 2; const nd = box(.003, .022, .002, M.red, .006, .436, .217, g); nd.rotation.z = -.6; }
+    for (const gx of [-.19, .19]) {
+      for (let k = 0; k < 3; k++) { const b = cyl(.008, .008, .01, M.chrome, gx - .03 + k * .03, .43, .205, 10, g); b.rotation.x = Math.PI / 2; }
+      rbox(.09, .07, .06, .014, M.chrome, gx, .32, .22, g);
+      cyl(.05, .05, .045, M.chrome, gx, .265, .245, 20, g); cyl(.044, .04, .035, M.chrome, gx, .225, .245, 18, g);
+      for (const d of [-.012, .012]) cyl(.006, .006, .03, M.chrome, gx + d, .195, .245, 6, g);
+      const hd = cyl(.012, .017, .13, M.black, gx, .21, .345, 10, g); hd.rotation.x = Math.PI / 2 - .22;
+    }
+    rbox(.7, .03, .16, .008, M.chrome, 0, .075, .265, g); rbox(.66, .004, .13, .002, M.black, 0, .0915, .265, g);
+    cup(-.19, .093, .265, g, M.ceramic, Math.PI / 2);
+    for (const sx of [-1, 1]) {
+      bentTube([[sx * .34, .37, .19], [sx * .36, .37, .27], [sx * .36, .15, .3]], .006, M.chrome, g, { bend: .04, radial: 6 });
+      const kn = cyl(.022, .022, .03, M.black, sx * .3, .37, .2, 14, g); kn.rotation.x = Math.PI / 2;
+    }
+    for (let i = 0; i < 6; i++) cup(-.27 + i * .11, .511, -.1 + (i % 2) * .1, g, M.ceramic, Math.PI * (i % 2));
   }
-  { // кофемолки
-    [7.32, 7.62].forEach(x => { boxE(x - .09, x + .09, .94, 1.2, .14, .44, M.black); cyl(.09, .05, .26, M.amberGlass, x, 1.33, .29, 18); cyl(.095, .095, .02, M.black, x, 1.47, .29, 18); });
+  { // кофемолки: корпус, бункер для зёрен, носик и питчер
+    [7.3, 7.6].forEach(x => {
+      const g = new THREE.Group(); g.position.set(x, .94, .3); B.add(g);
+      rbox(.17, .025, .27, .008, M.black, 0, .0125, -.02, g);
+      rbox(.15, .3, .21, .03, M.black, 0, .17, -.04, g, 3);
+      cyl(.06, .06, .03, M.chrome, 0, .335, -.04, 20, g);
+      lathe([[0, 0], [.05, 0], [.095, .18], [0, .18]], M.amberGlass, 0, .35, -.04, 22, g);
+      lathe([[0, .18], [.1, .18], [.1, .195], [.075, .21], [0, .215]], M.black, 0, .35, -.04, 22, g);
+      rbox(.04, .03, .06, .01, M.chrome, 0, .17, .09, g);
+      lathe([[0, 0], [.035, 0], [.04, .07], [.042, .075], [0, .075]], M.steel, 0, .03, .09, 16, g);
+    });
   }
   boxE(5.1, 6.4, 1.3, 1.33, 0, .28, M.sap);
-  for (let i = 0; i < 9; i++) box(.12, .2, .07, i % 3 == 2 ? M.amber : M.cream, 5.4 + i * .14, 1.43, .12);
+  for (let i = 0; i < 9; i++) { const m = i % 3 == 2 ? M.amber : M.cream; pillow(.115, .19, .07, m, 5.4 + i * .14, 1.43, .12, B, { axis: 'z', r: .02, puff: .45 }); rbox(.115, .02, .025, .006, m, 5.4 + i * .14, 1.53, .12); }
   for (let i = 0; i < 8; i++) cup(5.2 + i * .15, 1.33, .2);
   plane(3.85, .12, G.opal, 6.925, 2.2, .012);
   plane(1.7, .42, G.lightbox, 6.9, 2.75, .012);
@@ -237,7 +323,7 @@ export function buildModel({ M, G, pic, plain, T, assets }) {
   boxE(5.36, 8.85, .08, 1.06, 2.0, 2.55, [M.olive, M.olive, M.quartz, M.olive, M.olive, M.sap]);
   boxE(5.4, 8.85, 0, .08, 2.05, 2.5, M.black);
   cyl(.275, .275, .98, M.olive, 5.36, .57, 2.275, 40); cyl(.24, .24, .08, M.black, 5.36, .04, 2.275, 32);
-  boxE(5.25, 8.9, 1.06, 1.1, 1.95, 2.62, M.quartz); cyl(.33, .33, .04, M.quartz, 5.36, 1.08, 2.285, 40);
+  slab([[8.9, 1.95], ...arcPts(5.36, 2.285, .335, -Math.PI / 2, -Math.PI * 1.5, 20), [8.9, 2.62]], 1.06, 1.1, M.quartz, B, { bevel: .008, segs: 2 });
   addCollider(5.03, 8.9, 1.95, 2.62, 0, 1.45);
   { const r = cyl(.018, .018, 3.1, M.brass, 7.15, .2, 2.67, 12); r.rotation.z = Math.PI / 2; [5.8, 7.15, 8.5].forEach(x => boxE(x - .01, x + .01, .18, .22, 2.55, 2.67, M.brass)); }
   // витрина с круассанами и тортом
@@ -271,7 +357,7 @@ export function buildModel({ M, G, pic, plain, T, assets }) {
     const sleeve = ['#A3302A', '#EDE4D3', '#0E0C0A', '#C47A2C', '#3E4A35', '#D9A15B', '#2B4C5E', '#7A1F1A'];
     for (let s = 0; s < 4; s++) for (let c = 0; c < 3; c++) {
       const zc = z1 + .03 + c * .82; let z = zc + .02; const y0 = shelvesY[s] + .025; const bk = (s + c) % 2;
-      while (z < zc + .76) { const t = bk ? .03 + rnd() * .03 : .012; const hh = bk ? .24 + rnd() * .12 : .31; box(bk ? .22 : .31, hh, t, plain(pick(sleeve), .7, undefined, { lm: .4 }), (x1 + x2) / 2, y0 + hh / 2, z + t / 2); z += t + .004; if (rnd() < .06) z += .08; }
+      while (z < zc + .76) { const t = bk ? .03 + rnd() * .03 : .012; const hh = bk ? .24 + rnd() * .12 : .31; box(bk ? .22 : .31, hh, t, bk ? bookMat(pick(sleeve)) : plain(pick(sleeve), .7, undefined, { lm: .4 }), (x1 + x2) / 2, y0 + hh / 2, z + t / 2); z += t + .004; if (rnd() < .06) z += .08; }
     }
     plant(5.05, 4.3, .5, B, 2.2); plant(5.05, 5.9, .45, B, 2.2);
     place('ceramic_vase_01', 5.05, 1.845, 5.1, 0, .7);
@@ -296,7 +382,7 @@ export function buildModel({ M, G, pic, plain, T, assets }) {
     boxE(5.32, 5.4, .2, .95, 3.95, 6.3, M.cognac);
     for (let i = 0; i < 19; i++) { const o = capsule(.062, .42, M.cognac, 5.47, .7, 4.0 + i * .121, B, 10); o.rotation.z = -.14; }
     rbox(.8, .4, .26, .1, M.cognac, 5.75, .4, 6.28, B, 2); rbox(.8, .4, .26, .1, M.cognac, 5.75, .4, 3.96, B, 2);
-    [[4.6, M.linen], [5.25, M.linenOlive], [5.85, M.linen]].forEach(([z, m]) => { const c = rbox(.14, .4, .42, .08, m, 5.62, .6, z, B, 2); c.rotation.z = -.2; });
+    [[4.6, M.linen], [5.25, M.linenOlive], [5.85, M.linen]].forEach(([z, m]) => cushion(5.6, .38, z, Math.PI / 2 + (rnd() - .5) * .4, m));
     addCollider(5.3, 6.15, 3.83, 6.41, 0, .95);
   }
   disc(.85, M.rugLounge, 6.85, 5.05, .008);
@@ -329,7 +415,7 @@ export function buildModel({ M, G, pic, plain, T, assets }) {
   boxE(15.06, 15.16, 0, 2.2, 3.15, 4.65, M.olive);
   boxE(14.62, 15.06, .8, .88, 3.2, 4.6, M.terr);
   [3.6, 4.2].forEach(z => {
-    lathe([[0, .01], [.15, .01], [.17, .05], [.18, .12], [.165, .125], [.15, .06], [0, .05]], M.ceramic, 14.85, .88, z, 28);
+    lathe([[0, .01], [.15, .01], [.17, .05], [.18, .12], [.165, .125], [.15, .06], [0, .05]], M.ceramic, 14.85, .88, z, 44);
     const sp = cyl(.012, .012, .16, M.chrome, 15.0, 1.12, z, 8); sp.rotation.z = Math.PI / 2; cyl(.012, .012, .2, M.chrome, 15.06, 1.0, z, 8);
     const mr = new THREE.Mesh(new THREE.CircleGeometry(.24, 32), M.mirror); mr.rotation.y = -Math.PI / 2; mr.position.set(15.055, 1.58, z); B.add(mr);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(.25, .015, 8, 32), M.brass); rim.rotation.y = Math.PI / 2; rim.position.set(15.05, 1.58, z); B.add(rim);
@@ -339,31 +425,23 @@ export function buildModel({ M, G, pic, plain, T, assets }) {
   [5.0, 5.3, 5.6, 5.9, 6.2].forEach(z => boxE(14.93, 14.95, 1.78, 1.82, z - .01, z + .01, M.brass));
   addCollider(14.6, 15.16, 3.15, 6.4, 0, 2.2);
   [5.1, 5.4, 5.9].forEach((z, i) => { const m = plain(['#2c2a2b', '#7A4A2A', '#3E4A35'][i], .9); capsule(.11, .55, m, 14.8, 1.33, z, B, 10).scale.set(.9, 1, 1.15); sph(.1, m, 14.8, 1.7, z, B, 10, 6).scale.set(1.4, .5, 1.3); });
-  plane(.9, .7, plain('#1f1b18', 1), 12.5, .006, 6.05, 0, -Math.PI / 2);
-  disc(.14, M.brass, 12.5, 6.05, .009);
+  disc(.42, pic(T.record, '#1c1715'), 12.5, 6.05, .006, B, 48);
   plant(14.6, 6.15, 1.1); plant(9.95, 3.85, .8);
 
   /* ---------- тихое крыло (П3) ---------- */
   const QC = { x: 1.25, z: 5.35 };
   { const rugO = new THREE.Mesh(new THREE.CircleGeometry(1, 48), M.rugQuiet); rugO.rotation.x = -Math.PI / 2; rugO.scale.set(1.35, 1.0, 1); rugO.position.set(2.95, .008, 4.1); rugO.receiveShadow = true; B.add(rugO); }
-  { // банкетка-волна: сиденья + стёганая спинка из валиков вдоль стекла
-    const sY = .3, sH = .3;
-    rbox(.47, sH, 2.45, .06, M.cognac, .615, sY, 4.125, B, 2); boxE(.4, .83, 0, .15, 2.92, 5.35, M.black); boxE(.2, .26, .15, .82, 2.9, 5.35, M.cognac);
-    for (let i = 0; i < 20; i++) { const o = capsule(.058, .44, M.cognac, .33, .6, 2.98 + i * .12, B, 10); o.rotation.z = .12; }
-    const N = 12, a0 = Math.PI, a1 = Math.PI / 2;
-    for (let i = 0; i < N; i++) {
-      const a = a0 + (a1 - a0) * (i + .5) / N, da = Math.abs(a1 - a0) / N;
-      const seat = rbox(.47, sH, .635 * da * 1.12 + .02, .04, M.cognac, QC.x + Math.cos(a) * .635, sY, QC.z + Math.sin(a) * .635); seat.rotation.y = -a;
-      const back = capsule(.058, .44, M.cognac, QC.x + Math.cos(a) * .99, .6, QC.z + Math.sin(a) * .99, B, 10); back.rotation.y = -a; back.rotation.z = .12;
-      const bk = box(.05, .62, 1.07 * da + .01, M.cognac, QC.x + Math.cos(a) * 1.07, .5, QC.z + Math.sin(a) * 1.07); bk.rotation.y = -a;
-      const base = box(.4, .15, .6 * da, M.black, QC.x + Math.cos(a) * .63, .075, QC.z + Math.sin(a) * .63); base.rotation.y = -a;
-    }
-    rbox(1.5, sH, .47, .06, M.cognac, 2.0, sY, 5.985, B, 2); boxE(1.25, 2.73, 0, .15, 5.77, 6.2, M.black);
-    for (let i = 0; i < 13; i++) { const o = capsule(.058, .44, M.cognac, 1.3 + i * .115, .6, 6.33, B, 10); o.rotation.x = -.12; }
-    boxE(1.25, 2.78, .15, .8, 6.38, 6.43, M.cognac);
+  { // банкетка-волна вдоль стекла: цельное мягкое сиденье по дуге, основание и обивка спинки одной линией, стёганая спинка из валиков
+    const C = QC, band = (r1, r2, zs, xe, n = 28) => [[C.x - r2, zs], ...arcPts(C.x, C.z, r2, Math.PI, Math.PI / 2, n), [xe, C.z + r2], [xe, C.z + r1], ...arcPts(C.x, C.z, r1, Math.PI / 2, Math.PI, n), [C.x - r1, zs]];
+    slab(band(.3815, .8685, 2.95, 2.7), .15, .45, M.cognac, B, { bevel: .05, segs: 3 });
+    slab(band(.43, .83, 2.97, 2.66), 0, .15, M.black);
+    slab(band(1.045, 1.095, 2.95, 2.8), .15, .82, M.cognac, B, { bevel: .012, segs: 2 });
+    for (let i = 0; i < 20; i++) { const o = capsule(.058, .44, M.cognac, C.x - .99, .6, 2.98 + i * .12, B, 10); o.rotation.z = .12; }
+    const N = 12;
+    for (let i = 0; i < N; i++) { const a = Math.PI - Math.PI / 2 * (i + .5) / N; const o = capsule(.058, .44, M.cognac, C.x + Math.cos(a) * .99, .6, C.z + Math.sin(a) * .99, B, 10); o.rotation.set(0, -a, -.12); }
+    for (let i = 0; i < 13; i++) { const o = capsule(.058, .44, M.cognac, 1.3 + i * .115, .6, C.z + .99, B, 10); o.rotation.x = .12; }
     rbox(.2, .55, .6, .08, M.cognac, 2.78, .42, 6.07, B, 2);
-    [[.45, 3.3, M.linen], [.45, 4.4, M.linenOlive]].forEach(([x, z, m]) => { const c = rbox(.12, .36, .4, .07, m, x, .62, z, B, 2); c.rotation.z = .25; });
-    const c3 = rbox(.4, .36, .12, .07, M.linen, 2.3, .62, 6.2, B, 2); c3.rotation.x = -.25;
+    cushion(.42, .45, 3.35, Math.PI / 2 + .15, M.linen); cushion(.42, .45, 4.45, Math.PI / 2 - .1, M.linenOlive); cushion(2.3, .45, 6.22, Math.PI + .1, M.linen);
   }
   const quietCafe = mkGroup('quietCafe'), quietTrain = mkGroup('quietTrain');
   [[1.32, 3.35], [1.32, 4.5], [1.28, 5.42], [2.3, 5.45]].forEach(([x, z]) => roundTable(x, z, .3, .74, M.sap));
@@ -373,10 +451,10 @@ export function buildModel({ M, G, pic, plain, T, assets }) {
   [[2.95, 3.9], [3.45, 4.4]].forEach(([x, z]) => lathe([[0, 0], [.22, 0], [.27, .06], [.28, .2], [.25, .34], [.2, .38], [0, .39]], M.caramel, x, 0, z, 28, quietCafe));
   armchair(3.5, 5.95, 4.3, 5.3); armchair(4.2, 5.3, 3.5, 5.95);
   lathe([[0, .5], [.2, .5], [.2, .53], [0, .53]], M.brass, 4.05, 0, 5.98, 24); cyl(.015, .015, .5, M.brass, 4.05, .25, 5.98, 8); cyl(.12, .12, .01, M.brass, 4.05, .005, 5.98, 20);
-  books(3.9, 4.15, .53, 5.98, .14, ['#EDE4D3', '#A3302A', '#2B4C5E']);
+  bookStack(4.05, .53, 5.98, 3, ['#EDE4D3', '#A3302A', '#2B4C5E', '#3E4A35']);
   floorLamp(4.5, 6.2); plant(.35, 6.25, .9); plant(4.45, 4.3, .85);
   boxE(.35, 3.75, 0, .95, 2.58, 2.93, M.sap);
-  for (let i = 0; i < 34; i++) { const x = .42 + i * .098; box(.035 + rnd() * .03, .26 + rnd() * .08, .24, plain(pick(['#EDE4D3', '#6E7A68', '#A0683F', '#2B4C5E', '#7A1F1A', '#C47A2C']), .8, undefined, { lm: .4 }), x, .18 + .15, 2.76); box(.035 + rnd() * .03, .24 + rnd() * .08, .24, plain(pick(['#EDE4D3', '#3E4A35', '#A3302A', '#D9A15B']), .8, undefined, { lm: .4 }), x + .02, .62, 2.76); }
+  for (let i = 0; i < 34; i++) { const x = .42 + i * .098; box(.035 + rnd() * .03, .26 + rnd() * .08, .24, bookMat(pick(['#EDE4D3', '#6E7A68', '#A0683F', '#2B4C5E', '#7A1F1A', '#C47A2C'])), x, .18 + .15, 2.76); box(.035 + rnd() * .03, .24 + rnd() * .08, .24, bookMat(pick(['#EDE4D3', '#3E4A35', '#A3302A', '#D9A15B'])), x + .02, .62, 2.76); }
   boxE(.35, 3.75, .46, .49, 2.58, 2.93, M.sap);
   [.7, 1.9, 3.2].forEach((x, i) => plant(x, 2.76, .55 + i % 2 * .1, B, .95));
   [[1.32, 3.35], [1.32, 4.5], [1.75, 5.45]].forEach(([x, z]) => { pleatedShade(.13, .18, .22, G.pleat, x, 2.3, z, B, 22); sph(.04, G.bulb, x, 2.27, z, B, 8, 6); cyl(.005, .005, 1.1, M.black, x, 2.95, z, 6); cyl(.04, .04, .02, M.black, x, H - .07, z, 12); pl(x, 2.15, z, '#ffd8a0', 3.5, 4, 'quiet'); });
@@ -396,7 +474,7 @@ export function buildModel({ M, G, pic, plain, T, assets }) {
   place('ceramic_vase_01', 2.1, .65, .18, 0, .9); plant(2.6, .18, .5, B, .65);
   plane(1.0, .7, pic(T.artCabinet, '#c9b79a'), 1.5, 1.75, .012); boxE(.97, 2.03, 1.36, 2.14, 0, .01, M.darkWood);
   for (let i = 0; i < 12; i++) boxE(0, .04, .1, 3.1, .4 + i * .1, .45 + i * .1, M.sap);
-  armchair(.91, 1.31, 1.75, 1.85); armchair(2.25, 1.55, .9, 1.05);
+  armchair(.91, 1.31, 1.75, 1.85, 'cabinet'); armchair(2.25, 1.55, .9, 1.05, 'cabinet');
   lathe([[0, .54], [.22, .54], [.22, .57], [0, .57]], M.caramel, 1.55, 0, 1.2, 28); cyl(.02, .02, .54, M.brass, 1.55, .27, 1.2, 8); cyl(.12, .12, .01, M.brass, 1.55, .005, 1.2, 20);
   cyl(.04, .035, .14, M.glass, 1.48, .64, 1.16, 14); boxE(1.58, 1.7, .57, .63, 1.15, 1.25, M.white);
   floorLamp(.35, 2.0);
@@ -405,7 +483,10 @@ export function buildModel({ M, G, pic, plain, T, assets }) {
   chair(3.6, 1.85, 3.6, 1.2, { seat: M.caramel, soft: true });
   plant(4.5, .45, 1.2);
   place('wall_clock', 4.77, 1.85, 1.2, -Math.PI / 2, 1);
-  box(.12, .08, .12, M.cream, 4.6, .04, 2.75);
+  // генератор белого шума у двери кабинета: разговор за дверью не разобрать
+  lathe([[0, 0], [.075, 0], [.082, .012], [.082, .05], [.07, .072], [0, .078]], M.ceramic, 4.48, 0, 2.75, 28); cyl(.0835, .0835, .012, M.graphMetal, 4.48, .03, 2.75, 28);
+  place('desk_lamp_arm_01', 4.05, .72, 1.05, -Math.PI * .25, .85, B, { desk_lamp_arm_01_light: G.lamp });
+  pl(3.95, 1.35, 1.12, '#ffd9a8', 1.6, 3, 'cabinet', .2);
   pl(.4, 1.5, 2.0, '#ffc98a', 3, 4, 'cabinet', .35); pl(1.6, 2.6, 1.3, '#ffd9aa', 2.2, 5, 'cabinet', .35);
 
   /* ---------- кухня (П5) ---------- */
@@ -426,9 +507,9 @@ export function buildModel({ M, G, pic, plain, T, assets }) {
   /* ---------- санузлы (П6): гостевой (дверь из зоны входа) и служебный (дверь из кухни) ---------- */
   { // гостевой
     boxE(14.95, 15.16, 0, 1.1, 1.5, 2.92, M.white); boxE(14.93, 15.16, 1.1, 1.12, 1.5, 2.92, M.terr);
-    const bowl = lathe([[0, 0], [.17, 0], [.19, .1], [.18, .3], [.15, .34], [0, .33]], M.ceramic, 14.72, .12, 2.55, 24); bowl.scale.set(1.25, 1, 1);
+    const bowl = lathe([[0, 0], [.17, 0], [.19, .1], [.18, .3], [.15, .34], [0, .33]], M.ceramic, 14.72, .12, 2.55, 40); bowl.scale.set(1.25, 1, 1);
     rbox(.06, .14, .22, .02, M.chrome, 14.94, .92, 2.55);
-    boxE(13.0, 13.62, .82, .86, 1.5, 2.08, M.sap); lathe([[0, .0], [.14, 0], [.16, .04], [.17, .11], [.155, .115], [.14, .05], [0, .04]], M.ceramic, 13.3, .86, 1.8, 24);
+    boxE(13.0, 13.62, .82, .86, 1.5, 2.08, M.sap); lathe([[0, .0], [.14, 0], [.16, .04], [.17, .11], [.155, .115], [.14, .05], [0, .04]], M.ceramic, 13.3, .86, 1.8, 40);
     cyl(.01, .01, .2, M.chrome, 13.3, .96, 1.57, 8);
     const mr = new THREE.Mesh(new THREE.CircleGeometry(.26, 32), M.mirrorWC); mr.position.set(13.3, 1.52, 1.486); B.add(mr); torus(.27, .015, M.brass, 13.3, 1.52, 1.484);
     boxE(13.7, 13.72, 1.0, 1.3, 1.48, 1.52, M.brass); boxE(13.67, 13.75, .85, 1.25, 1.49, 1.51, M.linen);
@@ -436,9 +517,9 @@ export function buildModel({ M, G, pic, plain, T, assets }) {
     pl(14.05, 3.05, 2.2, '#fff1dc', 3.2, 5, 'wc', 1); pl(13.3, 1.9, 1.75, '#ffe3bd', .8, 3, 'wc', 1);
   }
   { // служебный: дверь в западной стене, унитаз и раковина у северной
-    const bowl = lathe([[0, 0], [.16, 0], [.18, .1], [.17, .3], [.14, .34], [0, .33]], M.ceramic, 14.75, .1, .32, 22); bowl.scale.set(1, 1, 1.25);
+    const bowl = lathe([[0, 0], [.16, 0], [.18, .1], [.17, .3], [.14, .34], [0, .33]], M.ceramic, 14.75, .1, .32, 40); bowl.scale.set(1, 1, 1.25);
     boxE(14.55, 14.95, .1, 1.1, 0, .14, M.white);
-    lathe([[0, .0], [.13, 0], [.15, .04], [.16, .1], [.145, .105], [.13, .05], [0, .04]], M.ceramic, 14.05, .8, .2, 22); boxE(13.9, 14.2, .55, .8, .02, .1, M.ceramic);
+    lathe([[0, .0], [.13, 0], [.15, .04], [.16, .1], [.145, .105], [.13, .05], [0, .04]], M.ceramic, 14.05, .8, .2, 40); boxE(13.9, 14.2, .55, .8, .02, .1, M.ceramic);
     const mr = new THREE.Mesh(new THREE.PlaneGeometry(.4, .55), M.mirrorWC); mr.position.set(14.05, 1.45, .004); B.add(mr);
     addCollider(14.55, 14.95, 0, .6, 0, .45);
     pl(14.05, 3.05, .7, '#fff1dc', 2.6, 4, 'wc', 1);
@@ -448,8 +529,8 @@ export function buildModel({ M, G, pic, plain, T, assets }) {
   [1.4, 3.9, 6.4, 8.9, 11.2].forEach(x => { const z = 8.0; roundTable(x, z, .4, .75, M.terr); for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2; chair(x + Math.cos(a) * .66, z + Math.sin(a) * .66, x, z, { seat: M.cognac, frame: M.graphMetal, metal: true }); } });
   [[.4, 1.2], [3.2, 1.2], [6.0, 1.2], [8.8, 1.2], [11.4, 1.0]].forEach(([x, w]) => {
     boxE(x, x + w, 0, .6, 9.15, 9.55, M.pot); boxE(x + .03, x + w - .03, .55, .58, 9.18, 9.52, plain('#2a1f17', 1)); addCollider(x, x + w, 9.15, 9.55, 0, .9);
-    for (let i = 0; i < 7; i++) { const o = sph(.09 + rnd() * .04, rnd() < .5 ? M.leaf : M.leaf2, x + .12 + rnd() * (w - .24), .64, 9.22 + rnd() * .26, B, 10, 6); o.scale.set(1, .7, 1); }
-    for (let i = 0; i < 12; i++) { const lx = x + .1 + rnd() * (w - .2), lz = 9.22 + rnd() * .26, h = .35 + rnd() * .25; const st = cyl(.004, .006, h, M.leaf2, lx, .58 + h / 2, lz, 4); st.rotation.z = (rnd() - .5) * .3; capsule(.016, .09, M.lavender, lx + Math.sin(st.rotation.z) * -h / 2, .58 + h + .02, lz, B, 6); }
+    const n = Math.round(w / .2);
+    for (let k = 0; k < n; k++) { const mint = k % 3 === 1; tuft(x + (k + .5) * w / n + (rnd() - .5) * .04, .575, 9.35 + (rnd() - .5) * .1, mint ? .3 : .34, mint ? .3 : .62, mint ? M.mintCard : M.lavenderCard); }
   });
   const poleXs = [.15, 5, 10, 13.0]; poleXs.forEach(x => cyl(.035, .04, 2.6, M.blackMetal, x, 1.3, 9.5, 8));
   for (let i = 0; i < poleXs.length - 1; i++) {
@@ -460,14 +541,16 @@ export function buildModel({ M, G, pic, plain, T, assets }) {
     pl((a + b) / 2, 2.2, 9.5, '#ffc070', 4, 6, 'garland');
   }
   [[2.6, 9.0], [10.1, 9.0]].forEach(([x, z]) => { cyl(.15, .18, .05, M.graphMetal, x, .025, z, 20); cyl(.03, .03, 2.1, M.graphMetal, x, 1.05, z, 8); cyl(.35, .08, .25, M.graphMetal, x, 2.2, z, 24); });
-  place('wicker_basket_01', 12.2, 0, 6.95, .4, 1.3);
-  rbox(.36, .1, .26, .04, M.velvetOlive, 12.2, .19, 6.95, B, 2); rbox(.34, .08, .24, .035, M.linen, 12.2, .26, 6.97, B, 2);
-  { const g = new THREE.Group(); g.position.set(13.4, 0, 8.9); g.rotation.y = -.5; B.add(g); const a = plane(.5, .75, pic(T.menuBoard, '#4a3a30'), 0, .42, .08, 0, 0, g); a.rotation.x = -.18; boxE(-.27, .27, 0, .8, -.02, .0, M.darkWood, g).rotation.x = .18; }
+  place('wicker_basket_01', 11.55, 0, 6.92, .4, 1.3);
+  pillow(.36, .1, .26, M.velvetOlive, 11.55, .19, 6.92, B, { r: .04, puff: .4 }); pillow(.34, .08, .24, M.linen, 11.55, .26, 6.94, B, { r: .035, puff: .4 });
+  { const g = place('standing_chalkboard_01', 13.4, 0, 8.9, -.5, .8);
+    if (g) { const a = plane(.64, .9, pic(T.menuBoard, '#4a3a30'), 0, .9, .196, 0, 0, g); a.rotation.x = -.245; }
+    else { const g2 = new THREE.Group(); g2.position.set(13.4, 0, 8.9); g2.rotation.y = -.5; B.add(g2); const a = plane(.5, .75, pic(T.menuBoard, '#4a3a30'), 0, .42, .08, 0, 0, g2); a.rotation.x = -.18; boxE(-.27, .27, 0, .8, -.02, .0, M.darkWood, g2).rotation.x = .18; } }
   {
     const r = new THREE.Mesh(new THREE.BoxGeometry(1.4, .06, 2.4), M.deck); r.position.set(14.35, -.24, 10.7); r.rotation.x = Math.atan2(.45, 2.4); r.receiveShadow = true; B.add(r);
     [13.62, 15.08].forEach(x => { boxE(x - .02, x + .02, .0, .9, 9.6, 9.64, M.blackMetal); const h = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, 2.45, 8), M.blackMetal); h.rotation.x = Math.PI / 2 - Math.atan2(.45, 2.4); h.position.set(x, .6, 10.7); B.add(h); });
   }
-  plant(15.6, 7.0, 1.6); plant(15.6, 9.2, 1.4);
+  plant(14.78, 7.08, 1.45); plant(14.85, 8.85, 1.3);
 
   /* ---------- источники света (координаты для запекания и запасного режима) ---------- */
   pl(2.95, 2.6, 4.1, '#ffd8a0', 2.5, 6, 'quiet');
